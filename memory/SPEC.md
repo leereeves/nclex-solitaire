@@ -77,3 +77,9 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 - Sheet columns: Category | Topic | Theme | Text | Hint | Key (range A1:F2000). Old headers "Term"/"Clinical note" still accepted.
 - Card top line = card theme; empty theme falls back to topic (key card) or the card's text. Foundations list each card as theme line (small, muted; only if set) above its text.
 - Editor columns: Key | Theme | Text | Hint.
+
+## Covered cards in tableau stacks
+- PlayingCard `covered` prop (tableau cards under another card, and drag-ghost cards under another): if the top line differs from the text (card has a theme, or key card showing its topic), the strip shows 2 lines — top label + text (bold, single line, fitted) — and the stack offset for that card is 42px (UP_OFFSET_TWO_LINES) instead of 30. Covered cards hide their middle (invisible) and the KEY label so nothing peeks below the strip on short phone cards.
+
+## TESTING WARNING
+- Clicking "New game" / applying the topic filter mid-game RECORDS an abandoned game (and topic_results → mastery/streaks) in the owner's real stats. Browser tests must reload the page instead, or block POST /api/games (page.route). The owner's real games carry tz "America/Phoenix"; headless tests send "UTC".

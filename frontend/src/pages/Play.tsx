@@ -21,7 +21,7 @@ import {
   type Source,
   type Target,
 } from "@/lib/solitaire";
-import PlayingCard from "@/components/PlayingCard";
+import PlayingCard, { hasTwoLineStrip } from "@/components/PlayingCard";
 import TopicFilter from "@/components/TopicFilter";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,13 +41,14 @@ interface DragState {
 
 const DOWN_OFFSET = 16;
 const UP_OFFSET = 30;
+const UP_OFFSET_TWO_LINES = 42; // covered card showing theme + text in its strip
 
 function pileTops(pile: GameCard[]): number[] {
   const tops: number[] = [];
   let y = 0;
   for (const c of pile) {
     tops.push(y);
-    y += c.faceUp ? UP_OFFSET : DOWN_OFFSET;
+    y += !c.faceUp ? DOWN_OFFSET : hasTwoLineStrip(c) ? UP_OFFSET_TWO_LINES : UP_OFFSET;
   }
   return tops;
 }
@@ -585,6 +586,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                       onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
                       className="animate-deal-in"
+                      covered={ci < pile.length - 1}
                       style={{ top: tops[ci], zIndex: ci, animationDelay: `${(pi + ci) * 25}ms` }}
                       onPointerDown={c.faceUp ? (e) => startDrag(e, { kind: "tableau", pile: pi, index: ci }) : undefined}
                     />
@@ -608,16 +610,20 @@ export default function Play({ active = true }: { active?: boolean }) {
           style={{ left: activeDrag.x - activeDrag.dx, top: activeDrag.y - activeDrag.dy, width: "var(--card-w)" }}
           data-testid="drag-overlay"
         >
-          {activeDrag.cards.map((c, i) => (
-            <PlayingCard
-              key={c.id}
-              card={c}
-              colorIdx={colorOf(c)}
-              showColor={showColor}
-              className="scale-105 shadow-2xl"
-              style={{ top: i * UP_OFFSET, zIndex: i, transform: "rotate(2deg) scale(1.05)" }}
-            />
-          ))}
+          {(() => {
+            const tops = pileTops(activeDrag.cards);
+            return activeDrag.cards.map((c, i) => (
+              <PlayingCard
+                key={c.id}
+                card={c}
+                colorIdx={colorOf(c)}
+                showColor={showColor}
+                covered={i < activeDrag.cards.length - 1}
+                className="scale-105 shadow-2xl"
+                style={{ top: tops[i], zIndex: i, transform: "rotate(2deg) scale(1.05)" }}
+              />
+            ));
+          })()}
         </div>
       )}
 
