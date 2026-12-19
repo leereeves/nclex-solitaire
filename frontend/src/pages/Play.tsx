@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, BookOpenCheck, RefreshCw, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { Award, BookOpenCheck, RefreshCw, CheckCircle2, Target as TargetIcon, Clock, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
@@ -65,7 +65,6 @@ function GroupWordList({ group }: { group: TopicGroup }) {
       {group.words.map((w) => (
         <li key={w.term} className="flex items-baseline justify-between gap-4 text-sm">
           <span className="flex items-center gap-1 font-semibold text-paper">
-            {w.is_key && <Crown className="size-3 text-ochre" />}
             {w.term}
           </span>
           <span className="text-right italic text-emerald-200/70">{w.hint}</span>
@@ -495,8 +494,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                     >
                       {!top || !g || !color ? (
                         <div className="flex flex-col items-center justify-center gap-1 text-ochre/40" style={{ height: "calc(var(--card-h) - 4px)" }}>
-                          <Crown className="size-6" />
-                          <span className="font-mono text-[9px] uppercase tracking-widest">key</span>
+                          <span className="font-mono text-[9px] uppercase tracking-widest">key card</span>
                         </div>
                       ) : (
                         <div
@@ -505,10 +503,10 @@ export default function Play({ active = true }: { active?: boolean }) {
                           data-testid={complete ? `foundation-complete-${i}` : `foundation-pile-${i}`}
                         >
                           <div
-                            className="flex h-[20px] shrink-0 items-center justify-between px-1.5 font-mono text-[9px] uppercase tracking-widest"
+                            className="flex min-h-[20px] shrink-0 items-center justify-between gap-1 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-tight md:text-[11px]"
                             style={{ backgroundColor: color.pill, color: color.text, borderBottom: `2px solid ${color.border}` }}
                           >
-                            <span className="truncate" data-testid={`foundation-header-${i}`}>{showHints ? g.theme : complete ? "complete" : ""}</span>
+                            <span className="min-w-0 break-words" data-testid={`foundation-header-${i}`}>{g.theme}</span>
                             {complete && <CheckCircle2 className="size-3.5 shrink-0 text-[#1B6B48]" />}
                           </div>
                           <ol className="flex flex-col py-0.5">
@@ -523,16 +521,15 @@ export default function Play({ active = true }: { active?: boolean }) {
                                   className={cn(
                                     "select-none px-1.5 py-[2px] leading-tight transition-opacity duration-150",
                                     ci > 0 && "border-t border-black/5",
-                                    draggable && "cursor-grab touch-none bg-ochre/15",
+                                    draggable && "cursor-grab touch-none",
                                     draggedIds.has(c.id) && "opacity-25",
                                   )}
                                 >
-                                  <span className={cn("flex w-full min-w-0 items-center gap-1 text-[11px] md:text-[12px]", (c.isKey || isTop) && "font-bold")}>
-                                    {c.isKey && <Crown className="size-3 shrink-0 text-[#8F5E00]" />}
-                                    <span className="min-w-0 truncate">{c.word}</span>
+                                  <span className="flex w-full min-w-0 items-center gap-1 text-[11px] md:text-[12px]">
+                                    <span className="min-w-0 break-words">{c.word}</span>
                                   </span>
                                   {showHints && (
-                                    <span className="block truncate text-[9px] italic text-[#4D635B]" data-testid={`foundation-${i}-hint-${ci}`}>{c.hint}</span>
+                                    <span className="block break-words text-[9px] italic leading-tight text-[#4D635B]" data-testid={`foundation-${i}-hint-${ci}`}>{c.hint}</span>
                                   )}
                                 </li>
                               );
@@ -594,7 +591,7 @@ export default function Play({ active = true }: { active?: boolean }) {
 
           <p className="mt-6 max-w-xl text-xs leading-relaxed text-emerald-200/50" data-testid="board-help-text">
             Drag a card onto another term from the <b className="text-emerald-100/80">same NCLEX topic</b> to stack it. Each base starts with its{" "}
-            <Crown className="inline size-3 text-ochre" /> key term. Double-click a card to send it home. Hover a card and click <b className="text-ochre/90">Hint</b> to see its clinical note.
+            key card (the one with the gold frame). Double-click a card to send it home. Hover a card and click <b className="text-ochre/90">Hint</b> to see its clinical note.
           </p>
         </>
       )}
@@ -656,8 +653,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                     style={{ animationDelay: `${400 + k * 70}ms` }}
                   >
                     <span className="flex items-center gap-1 font-semibold text-paper">
-                      {w.is_key && <Crown className="size-3 text-ochre" />}
-                      {w.term}
+                                {w.term}
                     </span>
                     <span className="text-right italic text-emerald-200/70">{w.hint}</span>
                   </li>

@@ -1,4 +1,3 @@
-import { Crown } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { GROUP_COLORS, type GameCard } from "@/lib/solitaire";
 import { cn } from "@/lib/utils";
@@ -59,8 +58,8 @@ function fitFontSize(
 
 const termFontSize = (term: string) =>
   fitFontSize(term, term.length > 15 ? 11 : term.length > 12 ? 12 : term.length > 9 ? 14 : 16, 10, "normal", 700);
-// Top label is one line beside the crown: the WHOLE term must fit. Inset = px-1.5 both sides (+ crown 14px + gap 4px).
-const labelFontSize = (term: string, isKey: boolean) => fitFontSize(term, 11, isKey ? 32 : 14, "normal", 700, true);
+// Top label is one line: the WHOLE text must fit. Inset = padding both sides (key cards: px-3 clears the corner ornaments).
+const labelFontSize = (text: string, isKey: boolean) => fitFontSize(text, 11, isKey ? 28 : 14, "normal", 700, true);
 const hintFontSize = (hint: string) => fitFontSize(hint, hint.length > 32 ? 10 : 11, 18, "italic", 400);
 
 export default function PlayingCard({
@@ -100,7 +99,7 @@ export default function PlayingCard({
       className={cn(
         "group absolute left-0 flex cursor-grab touch-none select-none flex-col overflow-hidden rounded-xl text-ink",
         "transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5",
-        card.isKey ? "card-key" : "border-[1.5px] border-black/10 bg-paper shadow-md hover:shadow-lg",
+        card.isKey ? "card-key border-2 border-transparent" : "border-[1.5px] border-black/10 bg-paper shadow-md hover:shadow-lg",
         hidden && "opacity-0",
         className,
       )}
@@ -108,21 +107,21 @@ export default function PlayingCard({
       style={{ width: "var(--card-w)", minHeight: "var(--card-h)", containerType: "inline-size", ...style }}
     >
       <div
-        className="flex h-[22px] shrink-0 items-center justify-between gap-1 px-1.5"
+        className={cn("flex h-[22px] shrink-0 items-center justify-between gap-1", card.isKey ? "px-3" : "px-1.5")}
         style={{ backgroundColor: showColor ? color.pill : "transparent", borderBottom: showColor ? `2px solid ${color.border}` : "1px solid rgba(0,0,0,0.06)" }}
       >
         <span
           data-testid="card-top-label"
           className="min-w-0 flex-1 truncate whitespace-nowrap font-sans font-bold leading-none"
-          style={{ color: showColor ? color.text : "#5C6B64", fontSize: labelFontSize(card.word, card.isKey) }}
+          style={{
+            color: showColor ? color.text : card.isKey ? "#7A5000" : "#5C6B64",
+            fontSize: labelFontSize(card.isKey ? card.topic : card.word, card.isKey),
+          }}
+          title={card.isKey ? card.topic : undefined}
         >
-          {card.word}
+          {/* key cards name their topic up top; other cards repeat their term (visible when stacked) */}
+          {card.isKey ? card.topic : card.word}
         </span>
-        {card.isKey && (
-          <span data-testid="card-key-badge" className="flex shrink-0 items-center text-[#8F5E00]" title="Key term">
-            <Crown className="size-3.5" strokeWidth={2.4} />
-          </span>
-        )}
       </div>
       {/* term is centred in whatever space the note leaves, so a long note pushes it up */}
       <div className="flex flex-1 items-center justify-center px-1 py-0.5">

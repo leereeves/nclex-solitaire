@@ -127,9 +127,31 @@
   background-position: 0 0, 7px 7px;
 }
 
+/* key card: gilded gradient frame, cream gap, fine inner rule, corner ornaments and a soft gold glow */
 .card-key {
-  background: radial-gradient(circle at 50% 30%, #FFF8DC 0%, #FFFDF0 60%);
-  box-shadow: 0 0 0 1.5px #D4973B, 0 0 0 3.5px #FFFDF0, 0 0 0 5px #D4973B, 0 4px 12px rgba(0,0,0,0.35);
+  background:
+    radial-gradient(circle at 50% 30%, #FFF8DC 0%, #FFFDF0 60%) padding-box,
+    linear-gradient(135deg, #F6D98A 0%, #B8771C 28%, #FCEBB0 50%, #B8771C 72%, #F6D98A 100%) border-box;
+  box-shadow:
+    0 0 0 1px rgba(110, 68, 8, 0.55),
+    inset 0 0 0 2px #FFFDF0,
+    inset 0 0 0 3px rgba(198, 138, 44, 0.75),
+    0 0 14px rgba(229, 168, 75, 0.38),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.card-key::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border-radius: 8px;
+  /* four small gold diamonds tucked into the inner corners */
+  background:
+    linear-gradient(45deg, transparent 40%, #C68A2C 41%, #C68A2C 59%, transparent 60%) top left / 7px 7px no-repeat,
+    linear-gradient(45deg, transparent 40%, #C68A2C 41%, #C68A2C 59%, transparent 60%) top right / 7px 7px no-repeat,
+    linear-gradient(45deg, transparent 40%, #C68A2C 41%, #C68A2C 59%, transparent 60%) bottom left / 7px 7px no-repeat,
+    linear-gradient(45deg, transparent 40%, #C68A2C 41%, #C68A2C 59%, transparent 60%) bottom right / 7px 7px no-repeat;
+  opacity: 0.85;
 }
 
 @keyframes deal-in {

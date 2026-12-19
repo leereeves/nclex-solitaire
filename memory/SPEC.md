@@ -67,3 +67,7 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## Card text fitting (PlayingCard.tsx)
 - Card is a CSS size container; term and note font = min(desktop max, size where the LONGEST single word fits the card width), measured exactly with canvas in the app font, so words never split mid-word (multi-word text wraps between words). Face-up cards use min-height and grow for long notes; only the top card of a pile/waste renders its note, so covered cards never peek out.
+
+## Card look (latest)
+- No crowns in the game UI. Key cards: gilded gradient frame + inner rule + corner diamonds + gold glow (.card-key in index.css); their top line shows the TOPIC name (GameCard.topic), the middle shows the term, "KEY" below. Other cards' top line repeats the term.
+- Foundations: header always shows the topic (wraps, never truncated) + check icon when complete; listed terms wrap; no bold / highlight on the latest card. Empty base shows "key card".

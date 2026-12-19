@@ -5,6 +5,7 @@ export interface GameCard {
   word: string;
   hint: string;
   groupId: string;
+  topic: string; // shown on the key card's top line
   isKey: boolean;
   faceUp: boolean;
 }
@@ -58,6 +59,7 @@ export function dealGame(groups: TopicGroup[]): GameState {
       word: w.term,
       hint: w.hint,
       groupId: g.id,
+      topic: g.theme,
       isKey: w.is_key,
       faceUp: false,
     })),

@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { Crown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
 const RULES = [
   { n: "01", t: "The deal", d: "About 50 nursing term cards are dealt from 7–10 random NCLEX topics: 28 into seven tableau piles (only the top card face up), the rest into the stock." },
   { n: "02", t: "Stacking", d: "Drag a face-up card (or a run of face-up cards) onto another card only if both belong to the same NCLEX topic (e.g. two anticoagulants). Order doesn’t matter. Any card or run can go into an empty pile." },
-  { n: "03", t: "Key terms", d: "Each topic has one key card, its signature term, marked with a crown. Only a key card can start an empty base. After that, the rest of the topic can join it in any order. You can also drag a whole stack from one topic onto its base at once (to start a base, the stack must include the key card)." },
+  { n: "03", t: "Key terms", d: "Each topic has one key card, its signature term, set in a gold frame with the topic name on its top line. Only a key card can start an empty base. After that, the rest of the topic can join it in any order. You can also drag a whole stack from one topic onto its base at once (to start a base, the stack must include the key card)." },
   { n: "04", t: "The stock", d: "Click the stock to turn one card onto the waste pile. When the stock is empty, click it again to recycle the waste. You can go through it as many times as you like." },
   { n: "05", t: "Winning", d: "Move every card into its base. Completing a topic shows every term with its clinical note." },
   { n: "06", t: "Study aids", d: "Hover a card and click Hint to reveal its clinical note, or switch on Hints to show them all. Colour hints colour-codes the topics when you get stuck. Double-click a card to send it to its best spot." },
@@ -27,7 +26,7 @@ export default function Rules() {
             <span className="font-mono text-sm text-ochre">{r.n}</span>
             <div>
               <h3 className="flex items-center gap-2 font-serif text-xl font-semibold">
-                {r.t} {r.n === "03" && <Crown className="size-4 text-ochre" />}
+                {r.t}
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-emerald-100/75">{r.d}</p>
             </div>
