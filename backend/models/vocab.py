@@ -5,7 +5,9 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class Word(BaseModel):
-    term: str = Field(min_length=1, max_length=28)
+    """One card. `theme` is the card's own sub-theme (shown on the card's top line); the topic is TopicGroup.theme."""
+    text: str = Field(min_length=1, max_length=28)
+    theme: str = Field(default="", max_length=40)
     hint: str = Field(default="", max_length=80)
     is_key: bool = False
 
@@ -18,14 +20,14 @@ class TopicGroupInput(BaseModel):
     @field_validator("words")
     @classmethod
     def check_words(cls, words: list[Word]) -> list[Word]:
-        cleaned = [w.model_copy(update={"term": w.term.strip(), "hint": w.hint.strip()}) for w in words]
+        cleaned = [w.model_copy(update={"text": w.text.strip(), "theme": w.theme.strip(), "hint": w.hint.strip()}) for w in words]
         if len(cleaned) < 2:
             raise ValueError("a group needs at least 2 words")
         if len(cleaned) > 13:
             raise ValueError("a group can have at most 13 words")
         if sum(1 for w in cleaned if w.is_key) != 1:
             raise ValueError("exactly one word must be the key word")
-        lowered = [w.term.lower() for w in cleaned]
+        lowered = [w.text.lower() for w in cleaned]
         if len(set(lowered)) != len(lowered) or "" in lowered:
             raise ValueError("words must be non-empty and unique")
         return cleaned

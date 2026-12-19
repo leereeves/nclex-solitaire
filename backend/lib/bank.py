@@ -247,7 +247,7 @@ def default_group_docs() -> list[dict]:
         {
             "theme": theme,
             "category": CATEGORY_BY_TOPIC.get(theme, "Other"),
-            "words": [{"term": t, "hint": h, "is_key": i == 0} for i, (t, h) in enumerate(terms)],
+            "words": [{"text": t, "theme": "", "hint": h, "is_key": i == 0} for i, (t, h) in enumerate(terms)],
             "custom": False,
         }
         for theme, terms in DEFAULT_BANK

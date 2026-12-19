@@ -5,7 +5,8 @@ export interface GameCard {
   word: string;
   hint: string;
   groupId: string;
-  topic: string; // shown on the key card's top line
+  topic: string; // the card's topic (TopicGroup.theme)
+  theme: string; // the card's own theme; shown on its top line and above its text in a base
   isKey: boolean;
   faceUp: boolean;
 }
@@ -56,10 +57,11 @@ export function dealGame(groups: TopicGroup[]): GameState {
   const cards: GameCard[] = groups.flatMap((g) =>
     g.words.map((w, i) => ({
       id: `${g.id}-${i}`,
-      word: w.term,
+      word: w.text,
       hint: w.hint,
       groupId: g.id,
       topic: g.theme,
+      theme: w.theme ?? "",
       isKey: w.is_key,
       faceUp: false,
     })),

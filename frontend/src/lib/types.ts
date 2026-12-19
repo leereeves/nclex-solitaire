@@ -1,7 +1,8 @@
 // Hand-written mirrors of the backend Pydantic models (backend/models/*.py) — keep in sync.
 
 export interface Word {
-  term: string;
+  text: string;
+  theme: string; // per-card sub-theme, shown on the card top line
   hint: string;
   is_key: boolean;
 }

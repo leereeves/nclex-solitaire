@@ -15,9 +15,9 @@ const EMPTY: TopicGroupInput = {
   theme: "",
   category: "Other",
   words: [
-    { term: "", hint: "", is_key: true },
-    { term: "", hint: "", is_key: false },
-    { term: "", hint: "", is_key: false },
+    { text: "", theme: "", hint: "", is_key: true },
+    { text: "", theme: "", hint: "", is_key: false },
+    { text: "", theme: "", hint: "", is_key: false },
   ],
 };
 
@@ -40,7 +40,7 @@ export default function Vocabulary() {
   const select = (g: TopicGroup | null) => {
     if (g) {
       setSelected(g.id);
-      setForm({ theme: g.theme, category: g.category ?? "Other", words: g.words.map((w) => ({ ...w })) });
+      setForm({ theme: g.theme, category: g.category ?? "Other", words: g.words.map((w) => ({ ...w, theme: w.theme ?? "" })) });
     } else {
       setSelected("new");
       setForm({ theme: "", category: "Other", words: EMPTY.words.map((w) => ({ ...w })) });
@@ -143,7 +143,7 @@ export default function Vocabulary() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 font-semibold text-paper">
-                    <Crown className="size-3.5 text-ochre" /> {key?.term}
+                    <Crown className="size-3.5 text-ochre" /> {key?.text}
                   </span>
                   <span className="flex items-center gap-2">
                     {g.custom && <Badge variant="outline">custom</Badge>}
@@ -151,7 +151,7 @@ export default function Vocabulary() {
                   </span>
                 </div>
                 <p className="mt-1 truncate text-xs text-emerald-200/60">
-                  <i>{g.theme}</i> — {g.words.filter((w) => !w.is_key).map((w) => w.term).join(", ")}
+                  <i>{g.theme}</i> — {g.words.filter((w) => !w.is_key).map((w) => w.text).join(", ")}
                 </p>
               </button>
             );
@@ -174,7 +174,7 @@ export default function Vocabulary() {
               <FileSpreadsheet className="size-4 text-emerald-300" /> Google Sheet
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Edit topics in your sheet (columns: Category, Topic, Term, Clinical note, Key), then import. Importing replaces every topic here.
+              Edit topics in your sheet (columns: Category, Topic, Theme, Text, Hint, Key), then import. Importing replaces every topic here.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
@@ -245,15 +245,16 @@ export default function Vocabulary() {
                 ))}
               </SelectContent>
             </Select>
-            <div className="mb-2 grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-emerald-300/70">
+            <div className="mb-2 grid grid-cols-[auto_0.8fr_1fr_1.2fr_auto] items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-emerald-300/70">
               <span>Key</span>
-              <span>Term</span>
-              <span>Clinical note</span>
+              <span>Theme</span>
+              <span>Text</span>
+              <span>Hint</span>
               <span />
             </div>
             <div className="space-y-2">
               {form.words.map((w, i) => (
-                <div key={i} className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2" data-testid={`word-row-${i}`}>
+                <div key={i} className="grid grid-cols-[auto_0.8fr_1fr_1.2fr_auto] items-center gap-2" data-testid={`word-row-${i}`}>
                   <button
                     type="button"
                     onClick={() => setKey(i)}
@@ -267,15 +268,23 @@ export default function Vocabulary() {
                     <Crown className="size-4" />
                   </button>
                   <Input
-                    value={w.term}
-                    onChange={(e) => setWord(i, { term: e.target.value })}
-                    placeholder="term"
-                    data-testid={`term-input-${i}`}
+                    value={w.theme}
+                    onChange={(e) => setWord(i, { theme: e.target.value })}
+                    placeholder="theme"
+                    maxLength={40}
+                    data-testid={`theme-input-${i}`}
+                  />
+                  <Input
+                    value={w.text}
+                    onChange={(e) => setWord(i, { text: e.target.value })}
+                    placeholder="text"
+                    maxLength={28}
+                    data-testid={`text-input-${i}`}
                   />
                   <Input
                     value={w.hint}
                     onChange={(e) => setWord(i, { hint: e.target.value })}
-                    placeholder="clinical note"
+                    placeholder="hint"
                     data-testid={`hint-input-${i}`}
                   />
                   <Button
@@ -296,11 +305,11 @@ export default function Vocabulary() {
               variant="secondary"
               size="sm"
               className="mt-3"
-              onClick={() => setForm((f) => ({ ...f, words: [...f.words, { term: "", hint: "", is_key: false }] }))}
+              onClick={() => setForm((f) => ({ ...f, words: [...f.words, { text: "", theme: "", hint: "", is_key: false }] }))}
               disabled={form.words.length >= 13}
               data-testid="add-word-row-button"
             >
-              <Plus /> Add term
+              <Plus /> Add card
             </Button>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
               {selected !== "new" ? (

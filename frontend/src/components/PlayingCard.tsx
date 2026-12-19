@@ -60,6 +60,8 @@ const termFontSize = (term: string) =>
   fitFontSize(term, term.length > 15 ? 11 : term.length > 12 ? 12 : term.length > 9 ? 14 : 16, 10, "normal", 700);
 // Top label is one line: the WHOLE text must fit. Inset = padding both sides (key cards: px-3 clears the corner ornaments).
 const labelFontSize = (text: string, isKey: boolean) => fitFontSize(text, 11, isKey ? 28 : 14, "normal", 700, true);
+/** Top line: the card's theme; cards without one fall back to the topic (key card) or their own text. */
+const topLabel = (c: GameCard) => c.theme || (c.isKey ? c.topic : c.word);
 const hintFontSize = (hint: string) => fitFontSize(hint, hint.length > 32 ? 10 : 11, 18, "italic", 400);
 
 export default function PlayingCard({
@@ -115,12 +117,10 @@ export default function PlayingCard({
           className="min-w-0 flex-1 truncate whitespace-nowrap font-sans font-bold leading-none"
           style={{
             color: showColor ? color.text : card.isKey ? "#7A5000" : "#5C6B64",
-            fontSize: labelFontSize(card.isKey ? card.topic : card.word, card.isKey),
+            fontSize: labelFontSize(topLabel(card), card.isKey),
           }}
-          title={card.isKey ? card.topic : undefined}
         >
-          {/* key cards name their topic up top; other cards repeat their term (visible when stacked) */}
-          {card.isKey ? card.topic : card.word}
+          {topLabel(card)}
         </span>
       </div>
       {/* term is centred in whatever space the note leaves, so a long note pushes it up */}

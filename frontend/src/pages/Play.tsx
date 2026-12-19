@@ -63,9 +63,9 @@ function GroupWordList({ group }: { group: TopicGroup }) {
   return (
     <ul className="space-y-1">
       {group.words.map((w) => (
-        <li key={w.term} className="flex items-baseline justify-between gap-4 text-sm">
+        <li key={w.text} className="flex items-baseline justify-between gap-4 text-sm">
           <span className="flex items-center gap-1 font-semibold text-paper">
-            {w.term}
+            {w.text}
           </span>
           <span className="text-right italic text-emerald-200/70">{w.hint}</span>
         </li>
@@ -212,7 +212,7 @@ export default function Play({ active = true }: { active?: boolean }) {
           return; // the celebration replaces the "Topic complete" toast
         }
         toast.success(`Topic complete: ${g.theme}!`, {
-          description: g.words.map((w) => `${w.term} (${w.hint})`).join(" · "),
+          description: g.words.map((w) => `${w.text} (${w.hint})`).join(" · "),
           duration: 6000,
         });
       }
@@ -525,6 +525,11 @@ export default function Play({ active = true }: { active?: boolean }) {
                                     draggedIds.has(c.id) && "opacity-25",
                                   )}
                                 >
+                                  {c.theme && (
+                                    <span className="block break-words text-[9px] leading-tight text-[#6B7C75]" data-testid={`foundation-${i}-theme-${ci}`}>
+                                      {c.theme}
+                                    </span>
+                                  )}
                                   <span className="flex w-full min-w-0 items-center gap-1 text-[11px] md:text-[12px]">
                                     <span className="min-w-0 break-words">{c.word}</span>
                                   </span>
@@ -648,12 +653,12 @@ export default function Play({ active = true }: { active?: boolean }) {
               <ul className="space-y-1" data-testid="mastery-terms-list">
                 {celebrate[0].words.map((w, k) => (
                   <li
-                    key={w.term}
+                    key={w.text}
                     className="animate-term-rise flex items-baseline justify-between gap-4 border-b border-white/5 py-1 text-sm"
                     style={{ animationDelay: `${400 + k * 70}ms` }}
                   >
                     <span className="flex items-center gap-1 font-semibold text-paper">
-                                {w.term}
+                                {w.text}
                     </span>
                     <span className="text-right italic text-emerald-200/70">{w.hint}</span>
                   </li>

@@ -13,7 +13,9 @@ from models.vocab import TopicGroup, TopicGroupInput, Word
 router = APIRouter()
 
 SHEET_TAB = "Topics"
-HEADERS = ["Category", "Topic", "Term", "Clinical note", "Key"]
+HEADERS = ["Category", "Topic", "Theme", "Text", "Hint", "Key"]
+# older sheets used these column names; still accepted
+ALIASES = {"term": "text", "clinical note": "hint"}
 KEY_YES = {"yes", "y", "x", "true", "1", "key"}
 
 
@@ -35,27 +37,27 @@ def rows_to_groups(rows: list[list[str]]) -> tuple[list[TopicGroupInput], list[s
     """Group sheet rows (header first) by Topic. Returns valid groups and human-readable skip reasons."""
     if not rows:
         return [], ["the sheet is empty"]
-    header = [h.strip().lower() for h in rows[0]]
-    try:
-        col = {name: header.index(name.lower()) for name in HEADERS if name != "Key" and name != "Category"}
-    except ValueError:
+    header = [ALIASES.get(h.strip().lower(), h.strip().lower()) for h in rows[0]]
+    if "topic" not in header or "text" not in header:
         return [], [f"the first row must have the columns: {', '.join(HEADERS)}"]
-    cat_i = header.index("category") if "category" in header else None
-    key_i = header.index("key") if "key" in header else None
+    col = {name: (header.index(name) if name in header else None) for name in ("category", "topic", "theme", "text", "hint", "key")}
 
     order: list[str] = []
     by_topic: dict[str, dict] = {}
     for raw in rows[1:]:
-        cell = lambda i: (raw[i].strip() if i is not None and i < len(raw) else "")  # noqa: E731
-        topic, term = cell(col["Topic"]), cell(col["Term"])
-        if not topic or not term:
+        def cell(name: str) -> str:
+            i = col[name]
+            return raw[i].strip() if i is not None and i < len(raw) else ""
+
+        topic, text = cell("topic"), cell("text")
+        if not topic or not text:
             continue
         g = by_topic.setdefault(topic, {"category": "", "words": []})
         if topic not in order:
             order.append(topic)
         if not g["category"]:
-            g["category"] = cell(cat_i)
-        g["words"].append({"term": term, "hint": cell(col["Clinical note"]), "is_key": cell(key_i).lower() in KEY_YES})
+            g["category"] = cell("category")
+        g["words"].append({"text": text, "theme": cell("theme"), "hint": cell("hint"), "is_key": cell("key").lower() in KEY_YES})
 
     groups: list[TopicGroupInput] = []
     skipped: list[str] = []
@@ -63,7 +65,7 @@ def rows_to_groups(rows: list[list[str]]) -> tuple[list[TopicGroupInput], list[s
         g = by_topic[topic]
         words = g["words"]
         keys = [i for i, w in enumerate(words) if w["is_key"]]
-        first_key = keys[0] if keys else 0  # no key marked: the first term is the key; several: the first marked one
+        first_key = keys[0] if keys else 0  # no key marked: the first card is the key; several: the first marked one
         for i, w in enumerate(words):
             w["is_key"] = i == first_key
         try:
@@ -79,7 +81,7 @@ async def import_sheet():
     sid, conn = _sheet_id(), os.environ.get("SHEETS_CONNECTION_ID", "")
     if not sid or not conn:
         raise HTTPException(status_code=400, detail="no Google Sheet is linked to this game")
-    rng = quote(f"'{SHEET_TAB}'!A1:E2000", safe="")
+    rng = quote(f"'{SHEET_TAB}'!A1:F2000", safe="")
     try:
         r = await call_provider(conn, "GET", f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{rng}")
     except ConnectorError as e:

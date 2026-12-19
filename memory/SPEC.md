@@ -16,7 +16,7 @@ NCLEX study game: Klondike solitaire where cards are nursing terms and suits are
 - Win (all cards in foundations) → POST /api/games won=true + win dialog listing all groups with meanings. "New game" mid-game (moves>0) records an abandoned game (won=false).
 
 ## Data model (Mongo)
-- topic_groups: {id, theme (NCLEX topic), words:[{term, hint, is_key}], custom: bool, created_at}. Exactly one key term, 2-13 unique terms (term ≤28 chars, hint ≤80). Seeded with 24 built-in NCLEX topics / 171 terms on startup if empty (backend/lib/bank.py).
+- topic_groups: {id, theme (NCLEX topic), words:[{text, theme, hint, is_key}], custom: bool, created_at}. Exactly one key term, 2-13 unique terms (text ≤28 chars, theme ≤40, hint ≤80). Seeded with 24 built-in NCLEX topics / 171 terms on startup if empty (backend/lib/bank.py).
 - games: {id, won, moves, seconds, card_count, group_count, cards_in_foundations, themes[], created_at}
 
 ## API (all under /api)
@@ -71,3 +71,9 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 ## Card look (latest)
 - No crowns in the game UI. Key cards: gilded gradient frame + inner rule + corner diamonds + gold glow (.card-key in index.css); their top line shows the TOPIC name (GameCard.topic), the middle shows the term, "KEY" below. Other cards' top line repeats the term.
 - Foundations: header always shows the topic (wraps, never truncated) + check icon when complete; listed terms wrap; no bold / highlight on the latest card. Empty base shows "key card".
+
+## Card fields: Theme / Text / Hint (renamed from Term / Clinical note)
+- DB words: {text, theme, hint, is_key}. Old docs with `term` are migrated on startup (seed_default_groups). NOTE: TopicGroup.theme is the TOPIC name; Word.theme is the per-card theme.
+- Sheet columns: Category | Topic | Theme | Text | Hint | Key (range A1:F2000). Old headers "Term"/"Clinical note" still accepted.
+- Card top line = card theme; empty theme falls back to topic (key card) or the card's text. Foundations list each card as theme line (small, muted; only if set) above its text.
+- Editor columns: Key | Theme | Text | Hint.

@@ -26,6 +26,13 @@ def _to_model(doc: dict) -> TopicGroup:
 async def seed_default_groups() -> None:
     if await db.topic_groups.count_documents({}) == 0:
         await db.topic_groups.insert_many([TopicGroup(**d).model_dump() for d in default_group_docs()])
+    # migrate cards saved before the Term -> Text rename (and before per-card themes existed)
+    async for doc in db.topic_groups.find({"words.term": {"$exists": True}}, {"_id": 0, "id": 1, "words": 1}):
+        words = [
+            {"text": w.get("text", w.get("term", "")), "theme": w.get("theme", ""), "hint": w.get("hint", ""), "is_key": w.get("is_key", False)}
+            for w in doc["words"]
+        ]
+        await db.topic_groups.update_one({"id": doc["id"]}, {"$set": {"words": words}})
     # backfill categories on built-in topics saved before categories existed
     for theme, cat in CATEGORY_BY_TOPIC.items():
         await db.topic_groups.update_many({"theme": theme, "category": {"$exists": False}}, {"$set": {"category": cat}})
@@ -109,7 +116,7 @@ async def deal(exclude: str = "", weak: bool = False, skip_mastered: bool = Fals
     for g in groups:
         if total >= MIN_CARDS or len(chosen) >= MAX_GROUPS:
             break
-        words = {w.term.lower() for w in g.words}
+        words = {w.text.lower() for w in g.words}
         if words & used or total + len(g.words) > MAX_CARDS:
             continue
         chosen.append(g)
