@@ -16,7 +16,7 @@ NCLEX study game: Klondike solitaire where cards are nursing terms and suits are
 - Win (all cards in foundations) → POST /api/games won=true + win dialog listing all groups with meanings. "New game" mid-game (moves>0) records an abandoned game (won=false).
 
 ## Data model (Mongo)
-- topic_groups: {id, theme (NCLEX topic), words:[{text, theme, hint, is_key}], custom: bool, created_at}. Exactly one key term, 2-13 unique terms (text ≤28 chars, theme ≤40, hint ≤80). Seeded with 24 built-in NCLEX topics / 171 terms on startup if empty (backend/lib/bank.py).
+- topic_groups: {id, theme (NCLEX topic), words:[{text, theme, hint, is_key}], custom: bool, created_at}. Exactly one key term, 2-13 unique terms (text ≤80 chars, theme ≤40, hint ≤80). Seeded with 24 built-in NCLEX topics / 171 terms on startup if empty (backend/lib/bank.py).
 - games: {id, won, moves, seconds, card_count, group_count, cards_in_foundations, themes[], created_at}
 
 ## API (all under /api)
@@ -83,3 +83,6 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## TESTING WARNING
 - Clicking "New game" / applying the topic filter mid-game RECORDS an abandoned game (and topic_results → mastery/streaks) in the owner's real stats. Browser tests must reload the page instead, or block POST /api/games (page.route). The owner's real games carry tz "America/Phoenix"; headless tests send "UTC".
+
+## Long text (Text & Hint up to 80 chars)
+- Top label, covered-strip text, middle text and hint all wrap between words (font fitted so the longest word fits the card width). Covered cards report their strip height (PlayingCard onStripHeight + ResizeObserver); pileTops(pile, stripH) uses max(30, strip+8). The bottom card of each tableau column is position:relative (marginTop = its top) so tall cards stretch the column instead of overlapping the help text.

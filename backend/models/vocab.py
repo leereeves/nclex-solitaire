@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class Word(BaseModel):
     """One card. `theme` is the card's own sub-theme (shown on the card's top line); the topic is TopicGroup.theme."""
-    text: str = Field(min_length=1, max_length=28)
+    text: str = Field(min_length=1, max_length=80)
     theme: str = Field(default="", max_length=40)
     hint: str = Field(default="", max_length=80)
     is_key: bool = False

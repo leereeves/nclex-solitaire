@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { GROUP_COLORS, type GameCard } from "@/lib/solitaire";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,8 @@ interface Props {
   onPointerDown?: (e: ReactPointerEvent<HTMLDivElement>) => void;
   /** another card lies on top, so only the top strip shows: put the text in the strip too */
   covered?: boolean;
+  /** covered cards: called with the strip's rendered height (px) whenever it changes */
+  onStripHeight?: (id: string, height: number) => void;
 }
 
 // ---- fit-to-width text: the longest single word must fit the card, so words never split mid-word ----
@@ -60,14 +63,14 @@ function fitFontSize(
 
 const termFontSize = (term: string) =>
   fitFontSize(term, term.length > 15 ? 11 : term.length > 12 ? 12 : term.length > 9 ? 14 : 16, 10, "normal", 700);
-// Top label is one line: the WHOLE text must fit. Inset = padding both sides (key cards: px-3 clears the corner ornaments).
-const labelFontSize = (text: string, isKey: boolean) => fitFontSize(text, 11, isKey ? 28 : 14, "normal", 700, true);
+// Top label wraps between words when long; its longest word must fit. Inset = padding both sides (key cards: px-3 clears the corner ornaments).
+const labelFontSize = (text: string, isKey: boolean) => fitFontSize(text, 11, isKey ? 28 : 14, "normal", 700);
 /** Top line: the card's theme; cards without one fall back to the topic (key card) or their own text. */
 const topLabel = (c: GameCard) => c.theme || (c.isKey ? c.topic : c.word);
 /** Covered cards with a top line other than their text show the text as a 2nd line, so the stack needs more room. */
 export const hasTwoLineStrip = (c: GameCard) => topLabel(c) !== c.word;
-// covered strip: 2nd line is the card text, one line, fitted like the top label (bold, up to 12px)
-const stripTextFontSize = (text: string, isKey: boolean) => fitFontSize(text, 12, isKey ? 28 : 14, "normal", 700, true);
+// covered strip: below the top label comes the card text (bold, up to 12px), wrapping between words if long
+const stripTextFontSize = (text: string, isKey: boolean) => fitFontSize(text, 12, isKey ? 28 : 14, "normal", 700);
 const hintFontSize = (hint: string) => fitFontSize(hint, hint.length > 32 ? 10 : 11, 18, "italic", 400);
 
 export default function PlayingCard({
@@ -82,8 +85,21 @@ export default function PlayingCard({
   style,
   onPointerDown,
   covered,
+  onStripHeight,
 }: Props) {
   const color = GROUP_COLORS[colorIdx % GROUP_COLORS.length];
+  // covered cards report their strip height so the stack can leave exactly enough room to read it
+  const stripRef = useRef<HTMLDivElement>(null);
+  const cardId = card.id;
+  useLayoutEffect(() => {
+    const el = stripRef.current;
+    if (!covered || !onStripHeight || !el) return;
+    const report = () => onStripHeight(cardId, el.offsetHeight);
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [covered, onStripHeight, cardId]);
   if (!card.faceUp) {
     return (
       <div
@@ -116,16 +132,18 @@ export default function PlayingCard({
       style={{ width: "var(--card-w)", minHeight: "var(--card-h)", containerType: "inline-size", ...style }}
     >
       <div
+        ref={stripRef}
+        data-testid="card-strip"
         className={cn(
-          "flex shrink-0 justify-between gap-1",
-          covered && hasTwoLineStrip(card) ? "flex-col items-stretch justify-center gap-0.5 py-1" : "h-[22px] items-center",
+          "flex min-h-[22px] shrink-0 justify-between gap-1 py-1",
+          covered && hasTwoLineStrip(card) ? "flex-col items-stretch justify-center gap-0.5" : "items-center",
           card.isKey ? "px-3" : "px-1.5",
         )}
         style={{ backgroundColor: showColor ? color.pill : "transparent", borderBottom: showColor ? `2px solid ${color.border}` : "1px solid rgba(0,0,0,0.06)" }}
       >
         <span
           data-testid="card-top-label"
-          className="min-w-0 flex-1 truncate whitespace-nowrap font-sans font-bold leading-none"
+          className="min-w-0 flex-1 whitespace-normal break-words font-sans font-bold leading-tight"
           style={{
             color: showColor ? color.text : card.isKey ? "#7A5000" : "#5C6B64",
             fontSize: labelFontSize(topLabel(card), card.isKey),
@@ -136,7 +154,7 @@ export default function PlayingCard({
         {covered && hasTwoLineStrip(card) && (
           <span
             data-testid="card-strip-text"
-            className="min-w-0 truncate whitespace-nowrap font-sans font-bold leading-tight text-ink"
+            className="min-w-0 whitespace-normal break-words font-sans font-bold leading-tight text-ink"
             style={{ fontSize: stripTextFontSize(card.word, card.isKey) }}
           >
             {card.word}

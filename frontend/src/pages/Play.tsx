@@ -41,14 +41,20 @@ interface DragState {
 
 const DOWN_OFFSET = 16;
 const UP_OFFSET = 30;
-const UP_OFFSET_TWO_LINES = 42; // covered card showing theme + text in its strip
+const UP_OFFSET_TWO_LINES = 42; // first-render guess for a covered card showing theme + text
+const STRIP_GAP = 8; // breathing room between a covered card's strip and the card on top
 
-function pileTops(pile: GameCard[]): number[] {
+/** Card tops in a pile. Face-up covered cards leave room for their measured strip (it can wrap onto several lines). */
+function pileTops(pile: GameCard[], stripH: Record<string, number> = {}): number[] {
   const tops: number[] = [];
   let y = 0;
   for (const c of pile) {
     tops.push(y);
-    y += !c.faceUp ? DOWN_OFFSET : hasTwoLineStrip(c) ? UP_OFFSET_TWO_LINES : UP_OFFSET;
+    if (!c.faceUp) y += DOWN_OFFSET;
+    else {
+      const h = stripH[c.id];
+      y += h ? Math.max(UP_OFFSET, Math.ceil(h) + STRIP_GAP) : hasTwoLineStrip(c) ? UP_OFFSET_TWO_LINES : UP_OFFSET;
+    }
   }
   return tops;
 }
@@ -141,7 +147,12 @@ export default function Play({ active = true }: { active?: boolean }) {
   const [review, setReview] = useState<{ cards: GameCard[]; groups: TopicGroup[] } | null>(null);
   const missed = useMemo(() => [...revealed.values()], [revealed]);
   const [celebrate, setCelebrate] = useState<TopicGroup[]>([]);
-  const celebrated = useRef<Set<string>>(new Set()); // per game, so undo + redo can't celebrate twice
+  const celebrated = useRef<Set<string>>(new Set());
+  const [stripH, setStripH] = useState<Record<string, number>>({});
+  const reportStrip = useCallback(
+    (id: string, h: number) => setStripH((m) => (Math.abs((m[id] ?? 0) - h) < 0.5 ? m : { ...m, [id]: h })),
+    [],
+  ); // per game, so undo + redo can't celebrate twice
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
@@ -560,7 +571,7 @@ export default function Play({ active = true }: { active?: boolean }) {
           {/* tableau */}
           <div className="grid justify-start gap-2 md:gap-3.5" style={{ gridTemplateColumns: "repeat(7, var(--card-w))" }}>
             {game.tableau.map((pile, pi) => {
-              const tops = pileTops(pile);
+              const tops = pileTops(pile, stripH);
               const height = pile.length ? `calc(var(--card-h) + ${tops[tops.length - 1]}px + 24px)` : "calc(var(--card-h) + 24px)";
               const target: Target = { kind: "tableau", pile: pi };
               return (
@@ -585,9 +596,15 @@ export default function Play({ active = true }: { active?: boolean }) {
                       revealed={ci === pile.length - 1 && revealed.has(c.id)}
                       onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
-                      className="animate-deal-in"
+                      // the bottom card stays in normal flow so a tall card (long text/hint) stretches its column
+                      className={cn("animate-deal-in", ci === pile.length - 1 && "relative")}
                       covered={ci < pile.length - 1}
-                      style={{ top: tops[ci], zIndex: ci, animationDelay: `${(pi + ci) * 25}ms` }}
+                      onStripHeight={reportStrip}
+                      style={
+                        ci === pile.length - 1
+                          ? { marginTop: tops[ci], zIndex: ci, animationDelay: `${(pi + ci) * 25}ms` }
+                          : { top: tops[ci], zIndex: ci, animationDelay: `${(pi + ci) * 25}ms` }
+                      }
                       onPointerDown={c.faceUp ? (e) => startDrag(e, { kind: "tableau", pile: pi, index: ci }) : undefined}
                     />
                   ))}
@@ -611,7 +628,7 @@ export default function Play({ active = true }: { active?: boolean }) {
           data-testid="drag-overlay"
         >
           {(() => {
-            const tops = pileTops(activeDrag.cards);
+            const tops = pileTops(activeDrag.cards, stripH);
             return activeDrag.cards.map((c, i) => (
               <PlayingCard
                 key={c.id}

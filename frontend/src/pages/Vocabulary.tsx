@@ -278,7 +278,7 @@ export default function Vocabulary() {
                     value={w.text}
                     onChange={(e) => setWord(i, { text: e.target.value })}
                     placeholder="text"
-                    maxLength={28}
+                    maxLength={80}
                     data-testid={`text-input-${i}`}
                   />
                   <Input
