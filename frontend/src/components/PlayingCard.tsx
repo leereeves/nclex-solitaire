@@ -16,13 +16,6 @@ interface Props {
   onPointerDown?: (e: ReactPointerEvent<HTMLDivElement>) => void;
 }
 
-// Top label: use the full row beside the crown; only very long terms get a smaller size before truncating.
-function labelSize(word: string): string {
-  if (word.length > 18) return "text-[9px] md:text-[10px] tracking-tighter";
-  if (word.length > 14) return "text-[9.5px] md:text-[10.5px] tracking-tight";
-  return "text-[10px] md:text-[11px]";
-}
-
 // ---- fit-to-width text: the longest single word must fit the card, so words never split mid-word ----
 // Words are measured exactly with a canvas in the app's font; 100cqw = the card's width (container-type on the card).
 const widthCache = new Map<string, number>();
@@ -51,14 +44,23 @@ function emWidth(word: string, style: "normal" | "italic", weight: number): numb
 }
 
 /** min(max size, size at which the longest word exactly fills the card width minus `inset` px). */
-function fitFontSize(text: string, maxPx: number, insetPx: number, style: "normal" | "italic", weight: number): string {
-  const words = text.split(/[\s-]+/).filter(Boolean);
+function fitFontSize(
+  text: string,
+  maxPx: number,
+  insetPx: number,
+  style: "normal" | "italic",
+  weight: number,
+  singleLine = false,
+): string {
+  const words = singleLine ? [text] : text.split(/[\s-]+/).filter(Boolean);
   const longest = Math.max(0.5, ...words.map((w) => emWidth(w, style, weight)));
   return `min(${maxPx}px, calc((100cqw - ${insetPx}px) / ${(longest * 1.04).toFixed(3)}))`;
 }
 
 const termFontSize = (term: string) =>
   fitFontSize(term, term.length > 15 ? 11 : term.length > 12 ? 12 : term.length > 9 ? 14 : 16, 10, "normal", 700);
+// Top label is one line beside the crown: the WHOLE term must fit. Inset = px-1.5 both sides (+ crown 14px + gap 4px).
+const labelFontSize = (term: string, isKey: boolean) => fitFontSize(term, 11, isKey ? 32 : 14, "normal", 700, true);
 const hintFontSize = (hint: string) => fitFontSize(hint, hint.length > 32 ? 10 : 11, 18, "italic", 400);
 
 export default function PlayingCard({
@@ -111,8 +113,8 @@ export default function PlayingCard({
       >
         <span
           data-testid="card-top-label"
-          className={cn("min-w-0 flex-1 truncate whitespace-nowrap font-sans font-bold leading-none", labelSize(card.word))}
-          style={{ color: showColor ? color.text : "#5C6B64" }}
+          className="min-w-0 flex-1 truncate whitespace-nowrap font-sans font-bold leading-none"
+          style={{ color: showColor ? color.text : "#5C6B64", fontSize: labelFontSize(card.word, card.isKey) }}
         >
           {card.word}
         </span>
