@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 
 from lib.bank import CATEGORY_BY_TOPIC, default_group_docs
 from lib.db import db
+from lib.progress import hint_rate, topic_stats
 from models.vocab import TopicGroup, TopicGroupInput
 
 router = APIRouter()
@@ -70,7 +71,7 @@ async def reset_defaults():
 
 
 @router.get("/deal", response_model=list[TopicGroup])
-async def deal(exclude: str = ""):
+async def deal(exclude: str = "", weak: bool = False):
     """Pick random topic groups totalling roughly 50 cards, with no term repeated across groups.
 
     `exclude` is a comma-separated list of topic ids the player switched off in the topic filter.
@@ -81,6 +82,13 @@ async def deal(exclude: str = ""):
     if len(groups) < 2:
         raise HTTPException(status_code=400, detail="choose at least 2 topics to play")
     random.shuffle(groups)
+    if weak:
+        # weak-topic practice: topics with the most hints per card first; untried/no-hint topics fill the rest
+        stats = await topic_stats()
+        rate = {t: hint_rate(s) for t, s in stats.items()}
+        if not any(rate.get(g.theme, 0) > 0 for g in groups):
+            raise HTTPException(status_code=400, detail="no weak topics yet: open a few hints in normal games first")
+        groups.sort(key=lambda g: -rate.get(g.theme, 0))
     chosen: list[TopicGroup] = []
     used: set[str] = set()
     total = 0

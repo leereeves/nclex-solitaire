@@ -47,3 +47,11 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 - Sheet "NCLEX Solitaire Topics", tab `Topics`, columns: Category | Topic | Term | Clinical note | Key ("yes" marks the key; none → first term). backend/.env: SHEETS_CONNECTION_ID, TOPICS_SHEET_ID.
 - GET /api/sheet {configured, sheet_url}; POST /api/groups/import-sheet → {imported_topics, imported_terms, skipped[], sheet_url}. REPLACES all topics (only if ≥2 valid topics; invalid topics are skipped and listed). Imported topics are custom=True. Topics page has "Import from Google Sheet" (confirm) + "Open sheet".
 - Token via backend/lib/connectors.py (Emergent access-token, in-memory only).
+
+## Learning progress (streaks, mastery, weak topics)
+- POST /api/games also takes topic_results[{theme, cards, hints_used, completed}] (hints_used = per-card Hint clicks in that topic) and tz (IANA); server stores `day` (YYYY-MM-DD in that tz).
+- GET /api/progress?tz= → {current_streak, best_streak, won_today, mastery_target:3, topics[{theme, games, cards_dealt, hints_used, hint_rate, clean_completions, mastered}] weakest first}. Stats are keyed by topic NAME (survive sheet re-imports).
+- Streak = consecutive local days with ≥1 WON game; stays alive through today until midnight if yesterday was a win day.
+- Mastered = topic completed with 0 hints in ≥3 games.
+- GET /api/deal?weak=true: topics sorted by hint rate (highest first) fill the deal; 400 if no topic has hints yet. Play button "Practice weak topics" (disabled until some hint data), shows "Weak-topic practice" badge; Play again in the win dialog keeps the mode.
+- Stats page: Win streak card, Mastered topics card (+ progress x/3), Weakest topics card.

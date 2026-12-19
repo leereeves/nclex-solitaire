@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpenCheck, CheckCircle2, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
-import type { GameResult, GameResultCreate, TopicGroup } from "@/lib/types";
+import { PLAYER_TZ, type GameResult, type GameResultCreate, type Progress, type TopicGroup } from "@/lib/types";
 import {
   GROUP_COLORS,
   canDrop,
@@ -108,9 +108,18 @@ export default function Play({ active = true }: { active?: boolean }) {
   const qc = useQueryClient();
   const [dealN, setDealN] = useState(0);
   const [excluded, setExcluded] = useState<string[]>(loadExcluded);
+  const [weak, setWeak] = useState(false);
+  const progressQ = useQuery({ queryKey: ["progress"], queryFn: () => apiGet<Progress>(`/progress?tz=${encodeURIComponent(PLAYER_TZ)}`) });
+  const hasWeak = !progressQ.isError && !!progressQ.data?.topics.some((t) => t.hint_rate > 0);
   const deal = useQuery({
-    queryKey: ["deal", dealN, excluded.join(",")],
-    queryFn: () => apiGet<TopicGroup[]>(excluded.length ? `/deal?exclude=${encodeURIComponent(excluded.join(","))}` : "/deal"),
+    queryKey: ["deal", dealN, excluded.join(","), weak],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      if (excluded.length) q.set("exclude", excluded.join(","));
+      if (weak) q.set("weak", "true");
+      const qs = q.toString();
+      return apiGet<TopicGroup[]>(qs ? `/deal?${qs}` : "/deal");
+    },
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -158,6 +167,7 @@ export default function Play({ active = true }: { active?: boolean }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["stats"] });
       qc.invalidateQueries({ queryKey: ["games"] });
+      qc.invalidateQueries({ queryKey: ["progress"] });
     },
     onError: () => toast.error("Could not save the game result"),
   });
@@ -170,6 +180,13 @@ export default function Play({ active = true }: { active?: boolean }) {
     group_count: groups.length,
     cards_in_foundations: foundationCount(g),
     themes: groups.map((x) => x.theme),
+    topic_results: groups.map((x) => ({
+      theme: x.theme,
+      cards: x.words.length,
+      hints_used: missed.filter((c) => c.groupId === x.id).length,
+      completed: g.foundations.some((f) => f.groupId === x.id && f.cards.length === x.words.length),
+    })),
+    tz: PLAYER_TZ,
   });
 
   const commit = (next: GameState | null) => {
@@ -194,11 +211,12 @@ export default function Play({ active = true }: { active?: boolean }) {
     return true;
   };
 
-  const newGame = () => {
+  const newGame = (weakNext = false) => {
     if (game && started && !finished) record.mutate(resultBody(game, false));
     // leaving an unfinished game: show the terms they needed hints for before the next deal
     if (!finished && missed.length) setReview({ cards: missed, groups });
     setGame(null);
+    setWeak(weakNext);
     setDealN((n) => n + 1);
   };
 
@@ -315,6 +333,11 @@ export default function Play({ active = true }: { active?: boolean }) {
           <Stat icon={<Footprints className="size-3.5" />} label="Moves" value={String(game?.moves ?? 0)} testid="game-moves-count" />
           <Stat icon={<Clock className="size-3.5" />} label="Time" value={formatTime(seconds)} testid="game-timer-display" />
           <Stat icon={<Layers className="size-3.5" />} label="Sorted" value={`${inBase}/${totalCards}`} testid="game-foundation-progress" />
+          {weak && (
+            <span className="flex items-center gap-1.5 rounded-full border border-ochre/40 bg-ochre/10 px-3 py-1.5 text-xs text-ochre" data-testid="weak-practice-badge">
+              <TargetIcon className="size-3.5" /> Weak-topic practice
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={undo} disabled={!history.length || finished} data-testid="undo-move-button">
@@ -337,7 +360,17 @@ export default function Play({ active = true }: { active?: boolean }) {
             <Palette /> Colour hints
           </Button>
           <TopicFilter excluded={excluded} onApply={applyFilter} />
-          <Button size="sm" onClick={newGame} data-testid="new-game-button">
+          <Button
+            variant={weak ? "default" : "secondary"}
+            size="sm"
+            onClick={() => newGame(true)}
+            disabled={!hasWeak}
+            title={hasWeak ? "Deal mostly the topics where you open the most hints" : "Open a few hints in normal games first"}
+            data-testid="practice-weak-topics-button"
+          >
+            <TargetIcon /> Practice weak topics
+          </Button>
+          <Button size="sm" onClick={() => newGame()} data-testid="new-game-button">
             <Shuffle /> New game
           </Button>
         </div>
@@ -580,7 +613,7 @@ export default function Play({ active = true }: { active?: boolean }) {
             ))}
           </div>
           <DialogFooter>
-            <Button onClick={newGame} data-testid="win-play-again-button">
+            <Button onClick={() => newGame(weak)} data-testid="win-play-again-button">
               <Shuffle /> Play again
             </Button>
             <Link to="/stats" className={buttonVariants({ variant: "secondary" })} data-testid="win-view-stats-link">

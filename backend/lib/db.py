@@ -29,6 +29,7 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("created_at", DESCENDING)], name="created_desc"),
         IndexModel([("won", ASCENDING), ("seconds", ASCENDING)], name="won_seconds"),
         IndexModel([("won", ASCENDING), ("moves", ASCENDING)], name="won_moves"),
+        IndexModel([("won", ASCENDING), ("day", ASCENDING)], name="won_day"),
     ],
 }
 
