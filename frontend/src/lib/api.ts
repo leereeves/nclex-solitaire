@@ -35,6 +35,8 @@ async function request<T>(method: string, path: string, body?: JsonBody): Promis
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    // Never hang forever (e.g. backend restarting): fail so the UI can show a retry.
+    signal: AbortSignal.timeout(15000),
   });
 
   // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.

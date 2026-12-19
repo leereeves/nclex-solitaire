@@ -1,0 +1,407 @@
+{
+  "project_name": "Solitario de Sinónimos (Spanish Synonym Solitaire)",
+  "app_archetype": "Educational Solitaire Game & Spanish Vocabulary Studio",
+  "theme": "dark_luxury_felt",
+  "design_principles": [
+    "Warm Mediterranean Casino & Classical Spanish Typography fusion (deep Spanish spruce/emerald felt background with Iberian ochre and terracotta accents)",
+    "Tactile paper & linen card styling with distinct group color-coding ribbons and golden key card badges",
+    "Frictionless Solitaire Drag & Drop with animated snap, fluid cascading tableau, and clear foundation feedback",
+    "Rich cognitive reinforcement: contextual English translations on hover/tap, audio/pronunciation hooks, and celebratory group completion glows",
+    "Generous spatial rhythm: fits 7 tableau piles + up to 8 foundation slots comfortably on standard 1280px+ viewports with responsive horizontal scrolling on compact screens"
+  ],
+  "typography": {
+    "font_family_heading": "Lora Variable, Georgia, serif",
+    "font_family_sans": "Plus Jakarta Sans Variable, -apple-system, sans-serif",
+    "font_family_mono": "IBM Plex Mono, monospace",
+    "font_import": "@import \"@fontsource-variable/lora\";\n@import \"@fontsource-variable/plus-jakarta-sans\";\n@import \"@fontsource/ibm-plex-mono\";",
+    "scale_px": {
+      "display": 56,
+      "h1": 40,
+      "h2": 30,
+      "h3": 22,
+      "body": 16,
+      "caption": 14
+    },
+    "rules": {
+      "headings": "font-serif tracking-tight font-semibold",
+      "card_titles": "font-sans font-bold tracking-tight text-center leading-snug",
+      "labels": "uppercase font-mono text-xs tracking-widest text-emerald-300/80",
+      "body_text": "font-sans leading-relaxed text-sm md:text-base text-emerald-100/90"
+    }
+  },
+  "colors": {
+    "palette_name": "Iberian Felt & Warm Ochre",
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#0D201A",
+        "on_bg": "#F5F7F6",
+        "on_bg_muted": "#8BAEA4"
+      },
+      {
+        "name": "felt_table",
+        "kind": "solid",
+        "bg": "#122A23",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#A2C3B9"
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#18362D",
+        "on_bg": "#F9FAF9",
+        "on_bg_muted": "#96B8AE"
+      },
+      {
+        "name": "card_face_up",
+        "kind": "solid",
+        "bg": "#FCFAF5",
+        "on_bg": "#1C2421",
+        "on_bg_muted": "#5C6B64",
+        "roles": {
+          "spanish_word": "#121A17",
+          "english_hint": "#4D635B",
+          "key_badge": "#8F5E00",
+          "error": "#9E1C1C",
+          "success": "#1B6B48"
+        }
+      },
+      {
+        "name": "card_key_face_up",
+        "kind": "solid",
+        "bg": "#FFFDF0",
+        "on_bg": "#211D12",
+        "on_bg_muted": "#6E6244",
+        "roles": {
+          "badge_text": "#7A5000",
+          "spanish_word": "#2B1E05"
+        }
+      },
+      {
+        "name": "card_face_down",
+        "kind": "solid",
+        "bg": "#1E473B",
+        "on_bg": "#D0E5DE",
+        "on_bg_muted": "#88B2A4"
+      },
+      {
+        "name": "slot_empty",
+        "kind": "solid",
+        "bg": "#0F261F",
+        "on_bg": "#668E82",
+        "on_bg_muted": "#45665D"
+      },
+      {
+        "name": "badge_ochre",
+        "kind": "solid",
+        "bg": "#D4973B",
+        "on_bg": "#2A1800",
+        "on_bg_muted": "#4B3207"
+      },
+      {
+        "name": "badge_group_completed",
+        "kind": "solid",
+        "bg": "#22C55E",
+        "on_bg": "#042F13",
+        "on_bg_muted": "#0C4E24"
+      },
+      {
+        "name": "dialog_surface",
+        "kind": "solid",
+        "bg": "#153028",
+        "on_bg": "#F8FAFA",
+        "on_bg_muted": "#99BCB2"
+      }
+    ],
+    "accent": "#E5A84B",
+    "on_accent": "#2B1900",
+    "group_suit_colors": [
+      {
+        "id": "emerald",
+        "border": "#10B981",
+        "bg_pill": "#D1FAE5",
+        "text_pill": "#065F46",
+        "glow": "rgba(16, 185, 129, 0.35)"
+      },
+      {
+        "id": "amber",
+        "border": "#F59E0B",
+        "bg_pill": "#FEF3C7",
+        "text_pill": "#92400E",
+        "glow": "rgba(245, 158, 11, 0.35)"
+      },
+      {
+        "id": "rose",
+        "border": "#F43F5E",
+        "bg_pill": "#FFE4E6",
+        "text_pill": "#9F1239",
+        "glow": "rgba(244, 63, 94, 0.35)"
+      },
+      {
+        "id": "sky",
+        "border": "#0EA5E9",
+        "bg_pill": "#E0F2FE",
+        "text_pill": "#075985",
+        "glow": "rgba(14, 165, 233, 0.35)"
+      },
+      {
+        "id": "purple",
+        "border": "#A855F7",
+        "bg_pill": "#F3E8FF",
+        "text_pill": "#6B21A8",
+        "glow": "rgba(168, 85, 247, 0.35)"
+      },
+      {
+        "id": "terracotta",
+        "border": "#EA580C",
+        "bg_pill": "#FFEDD5",
+        "text_pill": "#9A3412",
+        "glow": "rgba(234, 88, 12, 0.35)"
+      },
+      {
+        "id": "indigo",
+        "border": "#6366F1",
+        "bg_pill": "#E0E7FF",
+        "text_pill": "#3730A3",
+        "glow": "rgba(99, 102, 241, 0.35)"
+      },
+      {
+        "id": "teal",
+        "border": "#14B8A6",
+        "bg_pill": "#CCFBF1",
+        "text_pill": "#115E59",
+        "glow": "rgba(20, 184, 166, 0.35)"
+      }
+    ]
+  },
+  "entry_surfaces": {
+    "/": "felt table board — top stats/controls bar, upper foundation & stock/waste area, lower 7-column tableau",
+    "/vocabulary": "vocabulary manager panel — group list on left, group word editor and new group creator on right",
+    "/stats": "player analytics panel — career solitaire statistics cards, win rate charts, and game log table",
+    "/how-to-play": "illustrated rulebook guide — rules breakdown, key card explanation, and interactive demo deck"
+  },
+  "layout_and_grids": {
+    "solitaire_board": {
+      "card_dimensions": "width: min(104px, calc((100vw - 48px) / 8)), min-height: 120px to 134px",
+      "tableau_columns": "7 columns with grid-cols-7 gap-2 md:gap-3.5",
+      "tableau_vertical_overlap": "face-down offset 18px-22px, face-up offset 28px-34px",
+      "top_row": "flex items-start justify-between gap-4 mb-5 flex-wrap lg:flex-nowrap",
+      "foundation_row": "flex flex-wrap gap-2 md:gap-3 items-center",
+      "stock_waste_cluster": "flex gap-2.5 items-center shrink-0"
+    },
+    "manager_layout": "grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-8 max-w-7xl mx-auto",
+    "stats_layout": "grid grid-cols-1 md:grid-cols-4 gap-4 p-4 md:p-8 max-w-7xl mx-auto"
+  },
+  "card_anatomy": {
+    "border_radius": "rounded-xl",
+    "border": "1.5px solid rgba(0,0,0,0.12)",
+    "shadow": "shadow-md hover:shadow-lg transition-shadow",
+    "face_down_pattern": "Geometric Islamic/Spanish tile lattice pattern with deep teal & forest accents and subtle center crest",
+    "face_up_contents": [
+      "Top ribbon: Synonym Group Color indicator badge + Group name / Suit symbol",
+      "Center area: Spanish word in bold legible type (fontSize 14px-17px depending on length)",
+      "Bottom area: Subtle English meaning hover-trigger / eye toggle and Key Card crown badge (if key card)"
+    ],
+    "key_card_special_styling": "Golden subtle radial glow, double gold 1.5px border (#D4973B), top-right Crown / Llave icon with 'Palabra Clave' label. The foundation slot displays a matching ghost crown indicating only key cards can initiate foundation piles."
+  },
+  "solitaire_mechanics_and_rules": {
+    "deck_generation": "Built from random subset of synonym groups (~50 cards total across ~8 groups). Each group has 1 Key Card (the master root/most common synonym).",
+    "foundation_rules": "Only a Key Card can be played into an empty foundation pile. Subsequent synonyms matching that group can be moved to the foundation in ANY sequence.",
+    "tableau_rules": "Cards can be stacked in tableau on another card IF AND ONLY IF they belong to the SAME synonym group (in any sequence). Moving a stack moves all face-up cards below it.",
+    "empty_tableau_slot": "Any single card or valid stack can be placed on an empty tableau column.",
+    "stock_waste": "Stock pile flips 1 (or 3) card(s) to waste on click. Stock can be recycled when empty.",
+    "win_condition": "All foundation piles completed (all ~50 cards placed on their respective synonym foundation stacks).",
+    "learning_enhancements": [
+      "English hint tooltip on hover/press",
+      "Reveal translation button / instant toggle",
+      "When a foundation group completes: trigger burst animation + modal banner showing the complete family of Spanish synonyms and their common English translations"
+    ]
+  },
+  "data_testid_specs": {
+    "navigation": {
+      "nav_home": "nav-link-play",
+      "nav_vocabulary": "nav-link-vocabulary",
+      "nav_stats": "nav-link-stats",
+      "nav_how_to_play": "nav-link-rules"
+    },
+    "game_controls": {
+      "new_game_btn": "new-game-button",
+      "restart_game_btn": "restart-game-button",
+      "undo_btn": "undo-move-button",
+      "hint_btn": "hint-move-button",
+      "toggle_english_btn": "toggle-english-mode-button",
+      "stock_pile": "solitaire-stock-pile",
+      "waste_pile": "solitaire-waste-pile",
+      "move_counter": "game-moves-count",
+      "timer_display": "game-timer-display",
+      "score_display": "game-score-display"
+    },
+    "board_elements": {
+      "foundation_slot_prefix": "foundation-slot-",
+      "tableau_column_prefix": "tableau-column-",
+      "card_prefix": "card-element-",
+      "card_word_text": "card-spanish-word",
+      "card_translation_tooltip": "card-english-translation",
+      "key_card_badge": "card-key-badge",
+      "win_dialog": "solitaire-win-dialog",
+      "play_again_btn": "win-play-again-button"
+    },
+    "vocabulary_manager": {
+      "add_group_btn": "add-group-button",
+      "group_item_prefix": "vocab-group-item-",
+      "group_title_input": "group-title-input",
+      "group_category_input": "group-category-input",
+      "word_row_prefix": "word-row-",
+      "spanish_word_input": "spanish-word-input",
+      "english_meaning_input": "english-meaning-input",
+      "mark_key_radio": "mark-key-word-radio",
+      "add_word_row_btn": "add-word-row-button",
+      "save_group_btn": "save-group-button",
+      "delete_group_btn": "delete-group-button",
+      "reset_default_groups_btn": "reset-default-vocabulary-button"
+    },
+    "stats_page": {
+      "total_games_card": "stat-total-games",
+      "total_wins_card": "stat-total-wins",
+      "win_percentage_card": "stat-win-percentage",
+      "best_time_card": "stat-best-time",
+      "history_table": "game-history-table"
+    }
+  },
+  "default_spanish_synonym_bank": [
+    {
+      "group_id": "group_happy",
+      "name": "Feliz / Alegre (Happy)",
+      "color_id": "amber",
+      "key_word": "feliz",
+      "words": [
+        {"spanish": "feliz", "english": "happy / joyful", "is_key": true},
+        {"spanish": "alegre", "english": "cheerful / glad", "is_key": false},
+        {"spanish": "contento", "english": "content / pleased", "is_key": false},
+        {"spanish": "dichoso", "english": "blessed / blissful", "is_key": false},
+        {"spanish": "gozoso", "english": "joyous / elated", "is_key": false},
+        {"spanish": "radiante", "english": "radiant / glowing", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_fast",
+      "name": "Rápido / Veloz (Fast)",
+      "color_id": "terracotta",
+      "key_word": "rápido",
+      "words": [
+        {"spanish": "rápido", "english": "fast / quick", "is_key": true},
+        {"spanish": "veloz", "english": "speedy / swift", "is_key": false},
+        {"spanish": "ligero", "english": "nimble / light-footed", "is_key": false},
+        {"spanish": "pronto", "english": "prompt / rapid", "is_key": false},
+        {"spanish": "raudo", "english": "fleet / hasty", "is_key": false},
+        {"spanish": "apresurado", "english": "hurried / brisk", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_beautiful",
+      "name": "Hermoso / Bello (Beautiful)",
+      "color_id": "rose",
+      "key_word": "hermoso",
+      "words": [
+        {"spanish": "hermoso", "english": "beautiful / handsome", "is_key": true},
+        {"spanish": "bello", "english": "lovely / fair", "is_key": false},
+        {"spanish": "lindo", "english": "pretty / cute", "is_key": false},
+        {"spanish": "precioso", "english": "gorgeous / precious", "is_key": false},
+        {"spanish": "bonito", "english": "nice / attractive", "is_key": false},
+        {"spanish": "espléndido", "english": "splendid / magnificent", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_big",
+      "name": "Grande / Enorme (Big/Huge)",
+      "color_id": "emerald",
+      "key_word": "grande",
+      "words": [
+        {"spanish": "grande", "english": "big / large", "is_key": true},
+        {"spanish": "enorme", "english": "enormous / huge", "is_key": false},
+        {"spanish": "gigante", "english": "giant / gigantic", "is_key": false},
+        {"spanish": "inmenso", "english": "immense / vast", "is_key": false},
+        {"spanish": "colosal", "english": "colossal / massive", "is_key": false},
+        {"spanish": "monumental", "english": "monumental", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_smart",
+      "name": "Inteligente / Listo (Smart)",
+      "color_id": "sky",
+      "key_word": "inteligente",
+      "words": [
+        {"spanish": "inteligente", "english": "intelligent / smart", "is_key": true},
+        {"spanish": "listo", "english": "clever / sharp", "is_key": false},
+        {"spanish": "astuto", "english": "shrewd / cunning", "is_key": false},
+        {"spanish": "sabio", "english": "wise / learned", "is_key": false},
+        {"spanish": "perspicaz", "english": "insightful / astute", "is_key": false},
+        {"spanish": "sagaz", "english": "sagacious / quick-witted", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_brave",
+      "name": "Valiente / Audaz (Brave)",
+      "color_id": "purple",
+      "key_word": "valiente",
+      "words": [
+        {"spanish": "valiente", "english": "brave / courageous", "is_key": true},
+        {"spanish": "audaz", "english": "bold / daring", "is_key": false},
+        {"spanish": "intrépido", "english": "fearless / dauntless", "is_key": false},
+        {"spanish": "denodado", "english": "plucky / resolute", "is_key": false},
+        {"spanish": "valeroso", "english": "valiant / gallant", "is_key": false},
+        {"spanish": "arrojado", "english": "venturesome", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_calm",
+      "name": "Tranquilo / Sereno (Calm)",
+      "color_id": "teal",
+      "key_word": "tranquilo",
+      "words": [
+        {"spanish": "tranquilo", "english": "tranquil / calm", "is_key": true},
+        {"spanish": "sereno", "english": "serene / placid", "is_key": false},
+        {"spanish": "apacible", "english": "peaceful / gentle", "is_key": false},
+        {"spanish": "sosegado", "english": "quiet / relaxed", "is_key": false},
+        {"spanish": "calmado", "english": "composed / still", "is_key": false},
+        {"spanish": "imperturbable", "english": "unflappable", "is_key": false}
+      ]
+    },
+    {
+      "group_id": "group_start",
+      "name": "Comenzar / Iniciar (To Start)",
+      "color_id": "indigo",
+      "key_word": "comenzar",
+      "words": [
+        {"spanish": "comenzar", "english": "to begin / start", "is_key": true},
+        {"spanish": "iniciar", "english": "to initiate / launch", "is_key": false},
+        {"spanish": "empezar", "english": "to start / commence", "is_key": false},
+        {"spanish": "emprender", "english": "to undertake / embark", "is_key": false},
+        {"spanish": "originar", "english": "to originate / prompt", "is_key": false},
+        {"spanish": "inaugurar", "english": "to inaugurate / open", "is_key": false}
+      ]
+    }
+  ],
+  "motion": {
+    "card_drag": "spring physics on drop, subtle lift scale 1.05 and shadow elevation when dragging",
+    "card_flip": "smooth 3D Y-axis flip (300ms cubic-bezier)",
+    "tableau_cascade": "staggered 30ms entrance transition on deal",
+    "group_completion": "golden confetti burst, card wave animation, and shimmering foundation glow",
+    "undo_transition": "smooth coordinate glide back to previous origin pile"
+  },
+  "accessibility": {
+    "keyboard_support": "Full pointer and keyboard card selection (Space/Enter to select card, Arrow keys to navigate tableau/foundation, Enter on destination to move)",
+    "screen_reader_labels": "Every card has aria-label='[Spanish word], meaning [English meaning], synonym group [Group Name], [Key Card if applicable]'",
+    "contrast_compliance": "All card text meets WCAG AA 4.5:1 against light card face (Dark slate #121A17 on #FCFAF5 = 14.8:1); felt UI headers meet 7.2:1"
+  },
+  "instructions_to_main_agent": [
+    "Build the complete Spanish Synonym Solitaire fullstack game with FastAPI backend and React 19 / Vite frontend.",
+    "Support standard drag & drop card mechanics (using pointer events or HTML5 drag/drop + click-to-move for maximum mobile/tablet compatibility).",
+    "Implement seed vocabulary API (`/api/synonyms`), user customization endpoints (add/edit/delete groups and words, mark key word), and game history recording (`/api/games`).",
+    "Include responsive felt-table game board with 7 tableau columns, stock & waste piles, dynamic foundation slots matching the active game's groups, timer, move counter, score, and multi-level Undo history stack.",
+    "Highlight key cards with golden badges and ensure only key cards can open empty foundation slots; allow same-group synonyms to stack in tableau and foundation in any order.",
+    "Add hover tooltips and instant toggle button for English translations, plus an educational victory celebration screen with synonym summaries.",
+    "Include comprehensive test coverage (`data-testid` on all buttons, slots, inputs, cards, and modal elements)."
+  ]
+}

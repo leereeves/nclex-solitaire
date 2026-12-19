@@ -17,12 +17,18 @@ load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
 from lib.db import client, db, ensure_indexes
+from routers import games as games_router
+from routers import vocab as vocab_router
 
 
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+    try:
+        await vocab_router.seed_default_groups()
+    except Exception as exc:  # never block boot on seeding
+        logging.getLogger(__name__).error("seed_default_groups: %s", exc)
     yield
     app.state.index_task.cancel()  # stop a build still running before its client closes
     with suppress(asyncio.CancelledError):
@@ -62,6 +68,9 @@ async def create_status_check(input: StatusCheckCreate):
 async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
+
+api_router.include_router(vocab_router.router)
+api_router.include_router(games_router.router)
 
 # Include the router in the main app
 app.include_router(api_router)
