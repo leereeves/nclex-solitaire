@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpenCheck, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { Award, BookOpenCheck, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
@@ -137,6 +137,8 @@ export default function Play({ active = true }: { active?: boolean }) {
   const reveal = (c: GameCard) => setRevealed((r) => new Map(r).set(c.id, c));
   const [review, setReview] = useState<{ cards: GameCard[]; groups: TopicGroup[] } | null>(null);
   const missed = useMemo(() => [...revealed.values()], [revealed]);
+  const [celebrate, setCelebrate] = useState<TopicGroup[]>([]);
+  const celebrated = useRef<Set<string>>(new Set()); // per game, so undo + redo can't celebrate twice
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
@@ -153,6 +155,7 @@ export default function Play({ active = true }: { active?: boolean }) {
     setFinished(false);
     setWinOpen(false);
     setRevealed(new Map());
+    celebrated.current = new Set();
   }, [deal.data]);
 
   const started = (game?.moves ?? 0) > 0;
@@ -197,6 +200,15 @@ export default function Play({ active = true }: { active?: boolean }) {
       if (!f.groupId) return;
       const g = groups[groupIndex.get(f.groupId) ?? -1];
       if (g && f.cards.length === g.words.length && game.foundations[i].cards.length < g.words.length) {
+        // the 3rd no-hint completion of a topic masters it (same rule as /api/progress)
+        const p = progressQ.isError ? undefined : progressQ.data;
+        const tp = p?.topics.find((t) => t.theme === g.theme);
+        const clean = !missed.some((c) => c.groupId === g.id);
+        if (p && clean && !tp?.mastered && !celebrated.current.has(g.id) && (tp?.clean_completions ?? 0) + 1 >= p.mastery_target) {
+          celebrated.current.add(g.id);
+          setCelebrate((list) => [...list, g]);
+          return; // the celebration replaces the "Topic complete" toast
+        }
         toast.success(`Topic complete: ${g.theme}!`, {
           description: g.words.map((w) => `${w.term} (${w.hint})`).join(" · "),
           duration: 6000,
@@ -586,7 +598,61 @@ export default function Play({ active = true }: { active?: boolean }) {
         </div>
       )}
 
-      <Dialog open={winOpen} onOpenChange={setWinOpen}>
+      <Dialog open={celebrate.length > 0} onOpenChange={(o) => !o && setCelebrate((l) => l.slice(1))}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto border-ochre/40 bg-[#153028] sm:max-w-md" data-testid="mastery-celebration-dialog">
+          {celebrate[0] && (
+            <>
+              <div className="relative mx-auto mt-2 flex size-24 items-center justify-center" aria-hidden>
+                {Array.from({ length: 12 }, (_, k) => {
+                  const a = (k / 12) * Math.PI * 2;
+                  return (
+                    <span
+                      key={`${celebrate[0].id}-${k}`}
+                      className="mastery-spark absolute size-2 rounded-full"
+                      style={{
+                        backgroundColor: k % 2 ? "#E5A84B" : "#4ADE80",
+                        ["--bx" as string]: `${Math.cos(a) * 70}px`,
+                        ["--by" as string]: `${Math.sin(a) * 70}px`,
+                        animationDelay: `${150 + (k % 3) * 60}ms`,
+                      }}
+                    />
+                  );
+                })}
+                <div className="animate-mastery-pop flex size-20 items-center justify-center rounded-full bg-ochre text-[#2B1900] shadow-[0_0_40px_rgba(229,168,75,0.55)]">
+                  <Award className="size-10" strokeWidth={2.2} />
+                </div>
+              </div>
+              <DialogHeader className="text-center">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-ochre">Topic mastered</p>
+                <DialogTitle className="font-serif text-3xl text-paper" data-testid="mastery-topic-name">{celebrate[0].theme}</DialogTitle>
+                <DialogDescription>Finished with no hints for the 3rd time. One last look at every term:</DialogDescription>
+              </DialogHeader>
+              <ul className="space-y-1" data-testid="mastery-terms-list">
+                {celebrate[0].words.map((w, k) => (
+                  <li
+                    key={w.term}
+                    className="animate-term-rise flex items-baseline justify-between gap-4 border-b border-white/5 py-1 text-sm"
+                    style={{ animationDelay: `${400 + k * 70}ms` }}
+                  >
+                    <span className="flex items-center gap-1 font-semibold text-paper">
+                      {w.is_key && <Crown className="size-3 text-ochre" />}
+                      {w.term}
+                    </span>
+                    <span className="text-right italic text-emerald-200/70">{w.hint}</span>
+                  </li>
+                ))}
+              </ul>
+              <DialogFooter>
+                <Button onClick={() => setCelebrate((l) => l.slice(1))} data-testid="mastery-continue-button">
+                  {celebrate.length > 1 ? "Next mastered topic" : "Keep playing"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={winOpen && celebrate.length === 0} onOpenChange={setWinOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto border-white/10 bg-[#153028] sm:max-w-2xl" data-testid="solitaire-win-dialog">
           <DialogHeader>
             <DialogTitle className="font-serif text-3xl text-paper">You passed!</DialogTitle>

@@ -55,3 +55,6 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 - Mastered = topic completed with 0 hints in ≥3 games.
 - GET /api/deal?weak=true: topics sorted by hint rate (highest first) fill the deal; 400 if no topic has hints yet. Play button "Practice weak topics" (disabled until some hint data), shows "Weak-topic practice" badge; Play again in the win dialog keeps the mode.
 - Stats page: Win streak card, Mastered topics card (+ progress x/3), Weakest topics card.
+
+## Mastery celebration
+- When a topic's base completes during play with 0 per-card hints in that topic, and /api/progress says it has mastery_target-1 clean completions and isn't mastered yet, a "Topic mastered" dialog (badge pop + spark burst + every term with its note) opens instead of the "Topic complete" toast. Several in one game are queued; the win dialog waits until they're dismissed. A per-game ref stops undo/redo from re-celebrating.

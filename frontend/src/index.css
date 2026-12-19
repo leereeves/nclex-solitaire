@@ -156,3 +156,24 @@
   75% { transform: translateX(4px); }
 }
 .animate-shake { animation: shake 260ms ease-in-out; }
+
+/* mastery celebration */
+@keyframes mastery-pop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(1.15) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.animate-mastery-pop { animation: mastery-pop 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes mastery-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(1); }
+}
+.mastery-spark { animation: mastery-burst 1.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes term-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-term-rise { animation: term-rise 380ms ease-out both; }
