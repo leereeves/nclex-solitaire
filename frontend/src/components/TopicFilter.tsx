@@ -11,11 +11,22 @@ import { cn } from "@/lib/utils";
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** Pick which NCLEX topics get dealt. Stores the switched-off topic ids, so new topics are on by default. */
-export default function TopicFilter({ excluded, onApply }: { excluded: string[]; onApply: (excluded: string[]) => void }) {
+export default function TopicFilter({
+  excluded,
+  onApply,
+  skipMastered,
+  masteredCount,
+}: {
+  excluded: string[];
+  onApply: (excluded: string[], skipMastered: boolean) => void;
+  skipMastered: boolean;
+  masteredCount: number;
+}) {
   const groupsQ = useQuery({ queryKey: ["groups"], queryFn: () => apiGet<TopicGroup[]>("/groups") });
   const groups = groupsQ.isError ? [] : (groupsQ.data ?? []);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Set<string>>(() => new Set(excluded));
+  const [draftSkip, setDraftSkip] = useState(skipMastered);
 
   const onCount = groups.filter((g) => !excluded.includes(g.id)).length;
   const draftOn = groups.filter((g) => !draft.has(g.id));
@@ -42,13 +53,17 @@ export default function TopicFilter({ excluded, onApply }: { excluded: string[];
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) setDraft(new Set(excluded));
+        if (o) {
+          setDraft(new Set(excluded));
+          setDraftSkip(skipMastered);
+        }
       }}
     >
       <PopoverTrigger
-        render={<Button variant={excluded.length ? "default" : "secondary"} size="sm" data-testid="topic-filter-button" />}
+        render={<Button variant={excluded.length || (skipMastered && masteredCount > 0) ? "default" : "secondary"} size="sm" data-testid="topic-filter-button" />}
       >
         <Filter /> Topics{groups.length ? ` ${onCount}/${groups.length}` : ""}
+        {skipMastered && masteredCount > 0 && <span className="ml-1.5 text-[10px] opacity-80" data-testid="skip-mastered-indicator">· −{masteredCount} mastered</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[340px] border-white/10 bg-[#153028] p-4" data-testid="topic-filter-panel">
         <p className="font-mono text-[10px] uppercase tracking-widest text-emerald-300/80">Deal only</p>
@@ -103,6 +118,15 @@ export default function TopicFilter({ excluded, onApply }: { excluded: string[];
             </div>
           ))}
         </div>
+        <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-black/15 p-2.5 text-sm">
+          <Checkbox checked={draftSkip} onCheckedChange={(v) => setDraftSkip(!!v)} data-testid="skip-mastered-checkbox" />
+          <span>
+            <span className="text-paper">Skip mastered topics</span>
+            <span className="block text-xs text-emerald-200/60" data-testid="skip-mastered-note">
+              {masteredCount ? `Rests your ${masteredCount} mastered ${masteredCount === 1 ? "topic" : "topics"} in normal games.` : "No mastered topics yet."}
+            </span>
+          </span>
+        </label>
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
           <span className="text-xs text-emerald-200/70" data-testid="topic-filter-summary">
             {draftOn.length} topics · {draftCards} cards
@@ -111,7 +135,7 @@ export default function TopicFilter({ excluded, onApply }: { excluded: string[];
             size="sm"
             disabled={draftOn.length < 2}
             onClick={() => {
-              onApply([...draft]);
+              onApply([...draft], draftSkip);
               setOpen(false);
             }}
             data-testid="topic-filter-apply-button"

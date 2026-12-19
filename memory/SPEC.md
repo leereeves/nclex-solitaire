@@ -58,3 +58,6 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## Mastery celebration
 - When a topic's base completes during play with 0 per-card hints in that topic, and /api/progress says it has mastery_target-1 clean completions and isn't mastered yet, a "Topic mastered" dialog (badge pop + spark burst + every term with its note) opens instead of the "Topic complete" toast. Several in one game are queued; the win dialog waits until they're dismissed. A per-game ref stops undo/redo from re-celebrating.
+
+## Mastered topic rest
+- Topic filter popover has "Skip mastered topics" (localStorage `nclex-solitaire:skip-mastered`). Normal deals send `skip_mastered=true`; weak-topic practice ignores it. Backend drops topics with ≥3 clean completions, but if that leaves <2 topics it deals them anyway. Filter button shows "−N mastered" when active.

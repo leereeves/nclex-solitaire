@@ -76,6 +76,7 @@ function GroupWordList({ group }: { group: TopicGroup }) {
 }
 
 const EXCLUDED_KEY = "nclex-solitaire:excluded-topics";
+const SKIP_MASTERED_KEY = "nclex-solitaire:skip-mastered";
 
 function loadExcluded(): string[] {
   try {
@@ -109,14 +110,16 @@ export default function Play({ active = true }: { active?: boolean }) {
   const [dealN, setDealN] = useState(0);
   const [excluded, setExcluded] = useState<string[]>(loadExcluded);
   const [weak, setWeak] = useState(false);
+  const [skipMastered, setSkipMastered] = useState(() => localStorage.getItem(SKIP_MASTERED_KEY) === "1");
   const progressQ = useQuery({ queryKey: ["progress"], queryFn: () => apiGet<Progress>(`/progress?tz=${encodeURIComponent(PLAYER_TZ)}`) });
   const hasWeak = !progressQ.isError && !!progressQ.data?.topics.some((t) => t.hint_rate > 0);
   const deal = useQuery({
-    queryKey: ["deal", dealN, excluded.join(","), weak],
+    queryKey: ["deal", dealN, excluded.join(","), weak, skipMastered],
     queryFn: () => {
       const q = new URLSearchParams();
       if (excluded.length) q.set("exclude", excluded.join(","));
       if (weak) q.set("weak", "true");
+      else if (skipMastered) q.set("skip_mastered", "true"); // normal games only
       const qs = q.toString();
       return apiGet<TopicGroup[]>(qs ? `/deal?${qs}` : "/deal");
     },
@@ -232,9 +235,11 @@ export default function Play({ active = true }: { active?: boolean }) {
     setDealN((n) => n + 1);
   };
 
-  const applyFilter = (next: string[]) => {
+  const applyFilter = (next: string[], skip: boolean) => {
     localStorage.setItem(EXCLUDED_KEY, JSON.stringify(next));
+    localStorage.setItem(SKIP_MASTERED_KEY, skip ? "1" : "0");
     setExcluded(next);
+    setSkipMastered(skip);
     newGame();
   };
 
@@ -371,7 +376,12 @@ export default function Play({ active = true }: { active?: boolean }) {
           >
             <Palette /> Colour hints
           </Button>
-          <TopicFilter excluded={excluded} onApply={applyFilter} />
+          <TopicFilter
+            excluded={excluded}
+            onApply={applyFilter}
+            skipMastered={skipMastered}
+            masteredCount={progressQ.isError ? 0 : (progressQ.data?.topics.filter((t) => t.mastered).length ?? 0)}
+          />
           <Button
             variant={weak ? "default" : "secondary"}
             size="sm"
