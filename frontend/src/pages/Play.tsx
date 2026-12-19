@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, BookOpenCheck, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { Award, BookOpenCheck, RefreshCw, CheckCircle2, Target as TargetIcon, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
@@ -341,6 +341,12 @@ export default function Play({ active = true }: { active?: boolean }) {
   const colorOf = (c: GameCard) => groupIndex.get(c.groupId) ?? 0;
 
   const inBase = game ? foundationCount(game) : 0;
+  // with mastered topics resting, any mastered topic in this deal is a refresher
+  const refreshers = useMemo(() => {
+    if (weak || !skipMastered || progressQ.isError || !progressQ.data) return [];
+    const mastered = new Set(progressQ.data.topics.filter((t) => t.mastered).map((t) => t.theme));
+    return groups.filter((g) => mastered.has(g.theme)).map((g) => g.theme);
+  }, [weak, skipMastered, progressQ.isError, progressQ.data, groups]);
 
   return (
     <div className="mx-auto max-w-[1400px] px-3 pb-16 pt-5 md:px-6" hidden={!active} data-testid="play-page">
@@ -350,6 +356,11 @@ export default function Play({ active = true }: { active?: boolean }) {
           <Stat icon={<Footprints className="size-3.5" />} label="Moves" value={String(game?.moves ?? 0)} testid="game-moves-count" />
           <Stat icon={<Clock className="size-3.5" />} label="Time" value={formatTime(seconds)} testid="game-timer-display" />
           <Stat icon={<Layers className="size-3.5" />} label="Sorted" value={`${inBase}/${totalCards}`} testid="game-foundation-progress" />
+          {refreshers.length > 0 && (
+            <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-200" data-testid="refresher-badge" title="A mastered topic back after a rest, so it doesn't fade">
+              <RefreshCw className="size-3.5" /> Refresher: {refreshers.join(", ")}
+            </span>
+          )}
           {weak && (
             <span className="flex items-center gap-1.5 rounded-full border border-ochre/40 bg-ochre/10 px-3 py-1.5 text-xs text-ochre" data-testid="weak-practice-badge">
               <TargetIcon className="size-3.5" /> Weak-topic practice

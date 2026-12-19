@@ -61,3 +61,6 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## Mastered topic rest
 - Topic filter popover has "Skip mastered topics" (localStorage `nclex-solitaire:skip-mastered`). Normal deals send `skip_mastered=true`; weak-topic practice ignores it. Backend drops topics with ≥3 clean completions, but if that leaves <2 topics it deals them anyway. Filter button shows "−N mastered" when active.
+
+## Mastery refresher
+- With skip_mastered on (normal games only), the mastered topic with the oldest last-dealt date (latest game containing it in topic_results) is dealt again once it has rested ≥14 days (lib/progress.py REFRESH_AFTER, refresher_due): max one per deal, guaranteed a slot. Dealing it in a recorded game resets its rest. Play toolbar shows "Refresher: <topic>" badge for mastered topics in such a deal.

@@ -123,7 +123,9 @@ export default function TopicFilter({
           <span>
             <span className="text-paper">Skip mastered topics</span>
             <span className="block text-xs text-emerald-200/60" data-testid="skip-mastered-note">
-              {masteredCount ? `Rests your ${masteredCount} mastered ${masteredCount === 1 ? "topic" : "topics"} in normal games.` : "No mastered topics yet."}
+              {masteredCount
+                ? `Rests your ${masteredCount} mastered ${masteredCount === 1 ? "topic" : "topics"} in normal games. One comes back for a refresher after 14 days.`
+                : "No mastered topics yet."}
             </span>
           </span>
         </label>

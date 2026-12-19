@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 
 from lib.bank import CATEGORY_BY_TOPIC, default_group_docs
 from lib.db import db
-from lib.progress import MASTERY_TARGET, hint_rate, topic_stats
+from lib.progress import MASTERY_TARGET, hint_rate, refresher_due, topic_stats
 from models.vocab import TopicGroup, TopicGroupInput
 
 router = APIRouter()
@@ -86,9 +86,17 @@ async def deal(exclude: str = "", weak: bool = False, skip_mastered: bool = Fals
         stats = await topic_stats()
         fresh = [g for g in groups if stats.get(g.theme, {}).get("clean_completions", 0) < MASTERY_TARGET]
         if len(fresh) >= 2:
-            groups = fresh
-    random.shuffle(groups)
+            # one mastered topic that has rested long enough comes back for a refresher, guaranteed a spot
+            due = refresher_due(stats, [g.theme for g in groups])
+            refresher = next((g for g in groups if g.theme == due), None)
+            random.shuffle(fresh)
+            groups = ([refresher] if refresher else []) + fresh
+        else:
+            random.shuffle(groups)
+    else:
+        random.shuffle(groups)
     if weak:
+        random.shuffle(groups)
         # weak-topic practice: topics with the most hints per card first; untried/no-hint topics fill the rest
         stats = await topic_stats()
         rate = {t: hint_rate(s) for t, s in stats.items()}
