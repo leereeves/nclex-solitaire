@@ -12,6 +12,7 @@ class Word(BaseModel):
 
 class TopicGroupInput(BaseModel):
     theme: str = Field(min_length=1, max_length=40)
+    category: str = Field(default="Other", max_length=30)
     words: list[Word]
 
     @field_validator("words")

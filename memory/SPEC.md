@@ -33,3 +33,17 @@ NCLEX study game: Klondike solitaire where cards are nursing terms and suits are
 
 ## UI language
 All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
+
+## Topic filter (Play toolbar "Topics n/24")
+- Each topic has `category`: Pharmacology | Med-Surg | Maternity & Peds | Fundamentals | Other (built-ins mapped in backend/lib/bank.py CATEGORY_BY_TOPIC; backfilled on startup).
+- Popover: "All topics" chip, one chip per category (= deal ONLY that category), per-topic checkboxes, "Deal these" (needs ≥2 topics) starts a new game.
+- Switched-off topic ids persist in localStorage `nclex-solitaire:excluded-topics`; GET /api/deal?exclude=id1,id2. <2 remaining → 400. Small decks (<28 cards) leave empty tableau columns.
+
+## Missed-term review
+- Terms whose per-card Hint button was clicked are tracked per game (the global Hints toggle is not counted).
+- Win dialog shows "Review: terms you used a hint for"; pressing New game / applying the filter mid-game with ≥1 hinted term opens the "Review before the next game" dialog.
+
+## Google Sheets import (owner's connected account)
+- Sheet "NCLEX Solitaire Topics", tab `Topics`, columns: Category | Topic | Term | Clinical note | Key ("yes" marks the key; none → first term). backend/.env: SHEETS_CONNECTION_ID, TOPICS_SHEET_ID.
+- GET /api/sheet {configured, sheet_url}; POST /api/groups/import-sheet → {imported_topics, imported_terms, skipped[], sheet_url}. REPLACES all topics (only if ≥2 valid topics; invalid topics are skipped and listed). Imported topics are custom=True. Topics page has "Import from Google Sheet" (confirm) + "Open sheet".
+- Token via backend/lib/connectors.py (Emergent access-token, in-memory only).

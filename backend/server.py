@@ -19,6 +19,7 @@ load_dotenv(ROOT_DIR / '.env')
 from lib.db import client, db, ensure_indexes
 from routers import games as games_router
 from routers import vocab as vocab_router
+from routers import sheet as sheet_router
 
 
 # Startup runs before the yield, shutdown after it. Add your own setup/teardown here.
@@ -71,6 +72,7 @@ async def get_status_checks():
 
 api_router.include_router(vocab_router.router)
 api_router.include_router(games_router.router)
+api_router.include_router(sheet_router.router)
 
 # Include the router in the main app
 app.include_router(api_router)

@@ -8,6 +8,7 @@ export interface Word {
 
 export interface TopicGroupInput {
   theme: string;
+  category: string;
   words: Word[];
 }
 
@@ -39,4 +40,18 @@ export interface Stats {
   win_percentage: number;
   best_time_seconds: number | null;
   fewest_moves: number | null;
+}
+
+export const CATEGORIES = ["Pharmacology", "Med-Surg", "Maternity & Peds", "Fundamentals", "Other"] as const;
+
+export interface SheetInfo {
+  configured: boolean;
+  sheet_url: string;
+}
+
+export interface SheetImportResult {
+  imported_topics: number;
+  imported_terms: number;
+  skipped: string[];
+  sheet_url: string;
 }

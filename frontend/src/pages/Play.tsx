@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, Clock, Crown, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
@@ -22,6 +22,7 @@ import {
   type Target,
 } from "@/lib/solitaire";
 import PlayingCard from "@/components/PlayingCard";
+import TopicFilter from "@/components/TopicFilter";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -74,12 +75,42 @@ function GroupWordList({ group }: { group: TopicGroup }) {
   );
 }
 
+const EXCLUDED_KEY = "nclex-solitaire:excluded-topics";
+
+function loadExcluded(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(EXCLUDED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Terms whose Hint the player opened this game: a short study list. */
+function MissedTermsList({ cards, groups }: { cards: GameCard[]; groups: TopicGroup[] }) {
+  const theme = new Map(groups.map((g) => [g.id, g.theme]));
+  return (
+    <ul className="space-y-1.5" data-testid="missed-terms-list">
+      {cards.map((c) => (
+        <li key={c.id} className="rounded-lg border border-ochre/20 bg-ochre/5 px-3 py-2" data-testid={`missed-term-${c.id}`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-semibold text-paper">{c.word}</span>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-ochre/80">{theme.get(c.groupId) ?? ""}</span>
+          </div>
+          <p className="text-sm italic text-emerald-200/80">{c.hint || "—"}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Play({ active = true }: { active?: boolean }) {
   const qc = useQueryClient();
   const [dealN, setDealN] = useState(0);
+  const [excluded, setExcluded] = useState<string[]>(loadExcluded);
   const deal = useQuery({
-    queryKey: ["deal", dealN],
-    queryFn: () => apiGet<TopicGroup[]>("/deal"),
+    queryKey: ["deal", dealN, excluded.join(",")],
+    queryFn: () => apiGet<TopicGroup[]>(excluded.length ? `/deal?exclude=${encodeURIComponent(excluded.join(","))}` : "/deal"),
     staleTime: Infinity,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -93,8 +124,10 @@ export default function Play({ active = true }: { active?: boolean }) {
   const [winOpen, setWinOpen] = useState(false);
   const [showHints, setShowHints] = useState(false);
   const [showColor, setShowColor] = useState(false);
-  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
-  const reveal = (id: string) => setRevealed((r) => new Set(r).add(id));
+  const [revealed, setRevealed] = useState<Map<string, GameCard>>(() => new Map());
+  const reveal = (c: GameCard) => setRevealed((r) => new Map(r).set(c.id, c));
+  const [review, setReview] = useState<{ cards: GameCard[]; groups: TopicGroup[] } | null>(null);
+  const missed = useMemo(() => [...revealed.values()], [revealed]);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
@@ -110,7 +143,7 @@ export default function Play({ active = true }: { active?: boolean }) {
     setSeconds(0);
     setFinished(false);
     setWinOpen(false);
-    setRevealed(new Set());
+    setRevealed(new Map());
   }, [deal.data]);
 
   const started = (game?.moves ?? 0) > 0;
@@ -163,8 +196,16 @@ export default function Play({ active = true }: { active?: boolean }) {
 
   const newGame = () => {
     if (game && started && !finished) record.mutate(resultBody(game, false));
+    // leaving an unfinished game: show the terms they needed hints for before the next deal
+    if (!finished && missed.length) setReview({ cards: missed, groups });
     setGame(null);
     setDealN((n) => n + 1);
+  };
+
+  const applyFilter = (next: string[]) => {
+    localStorage.setItem(EXCLUDED_KEY, JSON.stringify(next));
+    setExcluded(next);
+    newGame();
   };
 
   const undo = () => {
@@ -295,6 +336,7 @@ export default function Play({ active = true }: { active?: boolean }) {
           >
             <Palette /> Colour hints
           </Button>
+          <TopicFilter excluded={excluded} onApply={applyFilter} />
           <Button size="sm" onClick={newGame} data-testid="new-game-button">
             <Shuffle /> New game
           </Button>
@@ -305,7 +347,7 @@ export default function Play({ active = true }: { active?: boolean }) {
         <div className="rounded-2xl border border-white/10 bg-panel/70 p-8 text-center" data-testid="deal-error">
           <p className="font-serif text-xl">Could not deal the game.</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Make sure you have at least two topic groups in{" "}
+            Pick at least two topics with the Topics filter, or add topics in{" "}
             <Link to="/vocabulary" className="text-ochre underline">Topics</Link>, then try again.
           </p>
           <Button className="mt-4" onClick={() => deal.refetch()} data-testid="retry-deal-button">
@@ -355,7 +397,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                       showColor={showColor}
                       showHints={showHints}
                       revealed={revealed.has(c.id)}
-                      onHint={() => reveal(c.id)}
+                      onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
                       style={{ top: -2, left: -2, zIndex: i }}
                       onPointerDown={isTop ? (e) => startDrag(e, { kind: "waste" }) : undefined}
@@ -472,7 +514,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                       showColor={showColor}
                       showHints={showHints && ci === pile.length - 1}
                       revealed={revealed.has(c.id)}
-                      onHint={() => reveal(c.id)}
+                      onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
                       className="animate-deal-in"
                       style={{ top: tops[ci], zIndex: ci, animationDelay: `${(pi + ci) * 25}ms` }}
@@ -519,6 +561,16 @@ export default function Play({ active = true }: { active?: boolean }) {
               {game?.moves ?? 0} moves · {formatTime(seconds)} · {groups.length} NCLEX topics
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-xl border border-ochre/25 bg-black/15 p-3" data-testid="win-missed-terms">
+            <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ochre">
+              <BookOpenCheck className="size-3.5" /> Review: terms you used a hint for ({missed.length})
+            </p>
+            {missed.length ? (
+              <MissedTermsList cards={missed} groups={groups} />
+            ) : (
+              <p className="text-sm text-emerald-200/70" data-testid="win-no-missed-terms">No hints used. Nice work!</p>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {groups.map((g) => (
               <div key={g.id} className="rounded-xl border border-white/10 bg-black/15 p-3">
@@ -534,6 +586,23 @@ export default function Play({ active = true }: { active?: boolean }) {
             <Link to="/stats" className={buttonVariants({ variant: "secondary" })} data-testid="win-view-stats-link">
               View stats
             </Link>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={review !== null} onOpenChange={(o) => !o && setReview(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto border-white/10 bg-[#153028] sm:max-w-lg" data-testid="missed-terms-dialog">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-serif text-2xl text-paper">
+              <BookOpenCheck className="size-5 text-ochre" /> Review before the next game
+            </DialogTitle>
+            <DialogDescription>You opened a hint for {review?.cards.length ?? 0} {review?.cards.length === 1 ? "term" : "terms"} last game.</DialogDescription>
+          </DialogHeader>
+          {review && <MissedTermsList cards={review.cards} groups={review.groups} />}
+          <DialogFooter>
+            <Button onClick={() => setReview(null)} data-testid="missed-terms-close-button">
+              Got it, keep playing
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

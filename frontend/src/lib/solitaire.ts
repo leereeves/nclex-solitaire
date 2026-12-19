@@ -68,7 +68,7 @@ export function dealGame(groups: TopicGroup[]): GameState {
   for (let i = 0; i < 7; i++) {
     const pile = deck.slice(p, p + i + 1);
     p += i + 1;
-    pile[pile.length - 1] = { ...pile[pile.length - 1], faceUp: true };
+    if (pile.length) pile[pile.length - 1] = { ...pile[pile.length - 1], faceUp: true };
     tableau.push(pile);
   }
   return {

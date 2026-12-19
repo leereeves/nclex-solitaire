@@ -227,10 +227,26 @@ DEFAULT_BANK: list[tuple[str, list[tuple[str, str]]]] = [
 ]
 
 
+CATEGORIES = ["Pharmacology", "Med-Surg", "Maternity & Peds", "Fundamentals"]
+
+CATEGORY_BY_TOPIC: dict[str, str] = {
+    **{t: "Pharmacology" for t in [
+        "Anticoagulants", "Loop & thiazide diuretics", "Beta blockers", "ACE inhibitors & ARBs", "Insulins",
+        "Opioid analgesics", "Antibiotics", "Psychiatric medications", "Medication safety"]},
+    **{t: "Med-Surg" for t in [
+        "Electrolyte imbalances", "Acid-base balance", "Normal lab values", "Cardiac rhythms", "Respiratory disorders",
+        "Endocrine disorders", "Neurological disorders", "GI disorders", "Shock"]},
+    **{t: "Maternity & Peds" for t in ["Maternity: labor & delivery", "Pediatric milestones"]},
+    **{t: "Fundamentals" for t in [
+        "Infection control precautions", "Priority & delegation", "Therapeutic communication", "Patient positioning"]},
+}
+
+
 def default_group_docs() -> list[dict]:
     return [
         {
             "theme": theme,
+            "category": CATEGORY_BY_TOPIC.get(theme, "Other"),
             "words": [{"term": t, "hint": h, "is_key": i == 0} for i, (t, h) in enumerate(terms)],
             "custom": False,
         }

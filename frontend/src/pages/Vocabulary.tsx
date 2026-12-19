@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { Crown, ExternalLink, FileSpreadsheet, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
-import type { TopicGroup, TopicGroupInput, Word } from "@/lib/types";
-import { Button } from "@/components/ui/button";
+import { CATEGORIES, type SheetImportResult, type SheetInfo, type TopicGroup, type TopicGroupInput, type Word } from "@/lib/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 const EMPTY: TopicGroupInput = {
   theme: "",
+  category: "Other",
   words: [
     { term: "", hint: "", is_key: true },
     { term: "", hint: "", is_key: false },
@@ -38,10 +40,10 @@ export default function Vocabulary() {
   const select = (g: TopicGroup | null) => {
     if (g) {
       setSelected(g.id);
-      setForm({ theme: g.theme, words: g.words.map((w) => ({ ...w })) });
+      setForm({ theme: g.theme, category: g.category ?? "Other", words: g.words.map((w) => ({ ...w })) });
     } else {
       setSelected("new");
-      setForm({ theme: "", words: EMPTY.words.map((w) => ({ ...w })) });
+      setForm({ theme: "", category: "Other", words: EMPTY.words.map((w) => ({ ...w })) });
     }
   };
 
@@ -66,6 +68,22 @@ export default function Vocabulary() {
       invalidate();
       setSelected(null);
       toast.success("Topic deleted");
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+
+  const sheetQ = useQuery({ queryKey: ["sheet"], queryFn: () => apiGet<SheetInfo>("/sheet") });
+  const sheet = sheetQ.isError ? undefined : sheetQ.data;
+  const importSheet = useMutation({
+    mutationFn: () => apiPost<SheetImportResult>("/groups/import-sheet"),
+    onSuccess: (r) => {
+      invalidate();
+      qc.invalidateQueries({ queryKey: ["deal"] });
+      setSelected(null);
+      toast.success(`Imported ${r.imported_topics} topics · ${r.imported_terms} terms from Google Sheets`, {
+        description: r.skipped.length ? `Skipped: ${r.skipped.join(" | ")}` : undefined,
+        duration: r.skipped.length ? 10000 : 4000,
+      });
     },
     onError: (e) => toast.error(errorText(e)),
   });
@@ -150,6 +168,37 @@ export default function Vocabulary() {
         >
           <RotateCcw /> Restore built-in topics
         </Button>
+        {sheet?.configured && (
+          <div className="mt-4 rounded-xl border border-white/10 bg-panel/50 p-4" data-testid="sheet-import-panel">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-paper">
+              <FileSpreadsheet className="size-4 text-emerald-300" /> Google Sheet
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Edit topics in your sheet (columns: Category, Topic, Term, Clinical note, Key), then import. Importing replaces every topic here.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={importSheet.isPending}
+                onClick={() => {
+                  if (window.confirm("Replace ALL topics in the game with the ones in your Google Sheet?")) importSheet.mutate();
+                }}
+                data-testid="import-sheet-button"
+              >
+                <FileSpreadsheet /> {importSheet.isPending ? "Importing…" : "Import from Google Sheet"}
+              </Button>
+              <a
+                href={sheet.sheet_url}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+                data-testid="open-sheet-link"
+              >
+                <ExternalLink /> Open sheet
+              </a>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="lg:col-span-7">
@@ -183,8 +232,19 @@ export default function Vocabulary() {
               onChange={(e) => setForm((f) => ({ ...f, theme: e.target.value }))}
               placeholder="e.g. Anticoagulants"
               data-testid="group-title-input"
-              className="mb-5"
+              className="mb-4"
             />
+            <Label className="mb-1.5">Category</Label>
+            <Select value={form.category} onValueChange={(v: string) => setForm((f) => ({ ...f, category: v }))}>
+              <SelectTrigger className="mb-5 w-full" data-testid="group-category-select">
+                <SelectValue>{(v) => v as string}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={c} data-testid={`group-category-option-${c}`}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="mb-2 grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-emerald-300/70">
               <span>Key</span>
               <span>Term</span>
