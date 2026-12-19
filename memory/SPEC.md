@@ -64,3 +64,6 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## Mastery refresher
 - With skip_mastered on (normal games only), the mastered topic with the oldest last-dealt date (latest game containing it in topic_results) is dealt again once it has rested ≥14 days (lib/progress.py REFRESH_AFTER, refresher_due): max one per deal, guaranteed a slot. Dealing it in a recorded game resets its rest. Play toolbar shows "Refresher: <topic>" badge for mastered topics in such a deal.
+
+## Card text fitting (PlayingCard.tsx)
+- Card is a CSS size container; term and note font = min(desktop max, size where the LONGEST single word fits the card width), measured exactly with canvas in the app font, so words never split mid-word (multi-word text wraps between words). Face-up cards use min-height and grow for long notes; only the top card of a pile/waste renders its note, so covered cards never peek out.

@@ -23,17 +23,43 @@ function labelSize(word: string): string {
   return "text-[10px] md:text-[11px]";
 }
 
-function hintSize(hint: string): string {
-  if (hint.length > 32) return "text-[9px] md:text-[10px]";
-  return "text-[10px] md:text-[11px]";
+// ---- fit-to-width text: the longest single word must fit the card, so words never split mid-word ----
+// Words are measured exactly with a canvas in the app's font; 100cqw = the card's width (container-type on the card).
+const widthCache = new Map<string, number>();
+let measureCtx: CanvasRenderingContext2D | null = null;
+let fontFamily = "";
+
+if (typeof document !== "undefined" && document.fonts) {
+  // widths measured before the web font loaded are fallback-font widths: drop them once it's ready
+  void document.fonts.ready.then(() => widthCache.clear());
 }
 
-function wordSize(word: string): string {
-  if (word.length > 15) return "text-[10px] md:text-[11px]";
-  if (word.length > 12) return "text-[11px] md:text-[12px]";
-  if (word.length > 9) return "text-[12px] md:text-[14px]";
-  return "text-[13px] md:text-[16px]";
+/** Width of `word` in em for the given font style/weight (falls back to a generous estimate without canvas). */
+function emWidth(word: string, style: "normal" | "italic", weight: number): number {
+  const key = `${style}|${weight}|${word}`;
+  const hit = widthCache.get(key);
+  if (hit !== undefined) return hit;
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!fontFamily) fontFamily = getComputedStyle(document.body).fontFamily;
+  let em = word.length * 0.64;
+  if (measureCtx) {
+    measureCtx.font = `${style} ${weight} 100px ${fontFamily}`;
+    em = measureCtx.measureText(word).width / 100;
+  }
+  widthCache.set(key, em);
+  return em;
 }
+
+/** min(max size, size at which the longest word exactly fills the card width minus `inset` px). */
+function fitFontSize(text: string, maxPx: number, insetPx: number, style: "normal" | "italic", weight: number): string {
+  const words = text.split(/[\s-]+/).filter(Boolean);
+  const longest = Math.max(0.5, ...words.map((w) => emWidth(w, style, weight)));
+  return `min(${maxPx}px, calc((100cqw - ${insetPx}px) / ${(longest * 1.04).toFixed(3)}))`;
+}
+
+const termFontSize = (term: string) =>
+  fitFontSize(term, term.length > 15 ? 11 : term.length > 12 ? 12 : term.length > 9 ? 14 : 16, 10, "normal", 700);
+const hintFontSize = (hint: string) => fitFontSize(hint, hint.length > 32 ? 10 : 11, 18, "italic", 400);
 
 export default function PlayingCard({
   card,
@@ -77,7 +103,7 @@ export default function PlayingCard({
         className,
       )}
       // face-up cards grow taller when the note needs more room (narrow phone cards), never cutting term or note
-      style={{ width: "var(--card-w)", minHeight: "var(--card-h)", ...style }}
+      style={{ width: "var(--card-w)", minHeight: "var(--card-h)", containerType: "inline-size", ...style }}
     >
       <div
         className="flex h-[22px] shrink-0 items-center justify-between gap-1 px-1.5"
@@ -100,8 +126,8 @@ export default function PlayingCard({
       <div className="flex flex-1 items-center justify-center px-1 py-0.5">
         <span
           data-testid="card-term"
-          className={cn("text-center font-sans font-bold leading-snug tracking-tight hyphens-auto", wordSize(card.word))}
-          style={{ wordBreak: "break-word" }}
+          className="text-center font-sans font-bold leading-snug tracking-tight"
+          style={{ fontSize: termFontSize(card.word), overflowWrap: "break-word" }}
         >
           {card.word}
         </span>
@@ -116,8 +142,8 @@ export default function PlayingCard({
           data-testid="card-hint"
           className={cn(
             "pointer-events-none mx-1 mb-1 mt-0.5 shrink-0 whitespace-normal break-words rounded-md bg-[#18362D] px-1 py-0.5 text-center italic leading-[1.2] text-emerald-50 animate-in fade-in duration-150",
-            hintSize(card.hint),
           )}
+          style={{ fontSize: hintFontSize(card.hint || "—") }}
         >
           {card.hint || "—"}
         </div>

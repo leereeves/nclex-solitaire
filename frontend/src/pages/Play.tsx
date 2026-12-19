@@ -461,8 +461,8 @@ export default function Play({ active = true }: { active?: boolean }) {
                       card={c}
                       colorIdx={colorOf(c)}
                       showColor={showColor}
-                      showHints={showHints}
-                      revealed={revealed.has(c.id)}
+                      showHints={showHints && isTop}
+                      revealed={isTop && revealed.has(c.id)}
                       onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
                       style={{ top: -2, left: -2, zIndex: i }}
@@ -579,7 +579,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                       colorIdx={colorOf(c)}
                       showColor={showColor}
                       showHints={showHints && ci === pile.length - 1}
-                      revealed={revealed.has(c.id)}
+                      revealed={ci === pile.length - 1 && revealed.has(c.id)}
                       onHint={() => reveal(c)}
                       hidden={draggedIds.has(c.id)}
                       className="animate-deal-in"
