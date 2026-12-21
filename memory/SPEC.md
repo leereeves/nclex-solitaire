@@ -86,3 +86,7 @@ All UI is English. Nav: Play, Topics (/vocabulary), Stats, Rules.
 
 ## Long text (Text & Hint up to 80 chars)
 - Top label, covered-strip text, middle text and hint all wrap between words (font fitted so the longest word fits the card width). Covered cards report their strip height (PlayingCard onStripHeight + ResizeObserver); pileTops(pile, stripH) uses max(30, strip+8). The bottom card of each tableau column is position:relative (marginTop = its top) so tall cards stretch the column instead of overlapping the help text.
+
+## Foundation collapse/expand + topic-complete window
+- Foundation piles show only their top card by default; a small button in the pile header's top-right (foundation-expand-{i} / foundation-collapse-{i}, chevrons icon, only when the pile has 2+ cards) toggles showing every card. Expanded state is per pile, reset on each new deal.
+- Completing a foundation opens a "Topic complete" window (topic-complete-dialog) styled like the mastery window: green check badge + spark burst, topic name, every card (theme / text / hint). A completion that also masters the topic shows only the "Topic mastered" window. Windows queue; the win dialog waits until they're closed. (Replaced the old sonner toast.)

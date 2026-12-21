@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, BookOpenCheck, RefreshCw, CheckCircle2, Target as TargetIcon, Clock, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
+import { Award, BookOpenCheck, ChevronsDownUp, ChevronsUpDown, RefreshCw, CheckCircle2, Target as TargetIcon, Clock, Eye, EyeOff, Footprints, Layers, Palette, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
@@ -146,7 +146,9 @@ export default function Play({ active = true }: { active?: boolean }) {
   const reveal = (c: GameCard) => setRevealed((r) => new Map(r).set(c.id, c));
   const [review, setReview] = useState<{ cards: GameCard[]; groups: TopicGroup[] } | null>(null);
   const missed = useMemo(() => [...revealed.values()], [revealed]);
-  const [celebrate, setCelebrate] = useState<TopicGroup[]>([]);
+  // topic-complete / topic-mastered windows, shown one after another
+  const [celebrate, setCelebrate] = useState<{ group: TopicGroup; kind: "complete" | "mastered" }[]>([]);
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set()); // foundation piles showing every card
   const celebrated = useRef<Set<string>>(new Set());
   const [stripH, setStripH] = useState<Record<string, number>>({});
   const reportStrip = useCallback(
@@ -170,6 +172,7 @@ export default function Play({ active = true }: { active?: boolean }) {
     setWinOpen(false);
     setRevealed(new Map());
     celebrated.current = new Set();
+    setExpanded(new Set());
   }, [deal.data]);
 
   const started = (game?.moves ?? 0) > 0;
@@ -220,13 +223,10 @@ export default function Play({ active = true }: { active?: boolean }) {
         const clean = !missed.some((c) => c.groupId === g.id);
         if (p && clean && !tp?.mastered && !celebrated.current.has(g.id) && (tp?.clean_completions ?? 0) + 1 >= p.mastery_target) {
           celebrated.current.add(g.id);
-          setCelebrate((list) => [...list, g]);
-          return; // the celebration replaces the "Topic complete" toast
+          setCelebrate((list) => [...list, { group: g, kind: "mastered" }]);
+          return; // mastering replaces the plain "topic complete" window
         }
-        toast.success(`Topic complete: ${g.theme}!`, {
-          description: g.words.map((w) => `${w.text} (${w.hint})`).join(" · "),
-          duration: 6000,
-        });
+        setCelebrate((list) => [...list, { group: g, kind: "complete" }]);
       }
     });
     if (foundationCount(next) === totalCards && totalCards > 0) {
@@ -519,11 +519,34 @@ export default function Play({ active = true }: { active?: boolean }) {
                             style={{ backgroundColor: color.pill, color: color.text, borderBottom: `2px solid ${color.border}` }}
                           >
                             <span className="min-w-0 break-words" data-testid={`foundation-header-${i}`}>{g.theme}</span>
-                            {complete && <CheckCircle2 className="size-3.5 shrink-0 text-[#1B6B48]" />}
+                            <span className="flex shrink-0 items-center gap-0.5">
+                              {complete && <CheckCircle2 className="size-3.5 shrink-0 text-[#1B6B48]" />}
+                              {f.cards.length > 1 && (
+                                <button
+                                  type="button"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={() =>
+                                    setExpanded((s) => {
+                                      const n = new Set(s);
+                                      if (n.has(i)) n.delete(i);
+                                      else n.add(i);
+                                      return n;
+                                    })
+                                  }
+                                  className="flex size-4 items-center justify-center rounded transition-colors duration-150 hover:bg-black/10"
+                                  aria-label={expanded.has(i) ? "Show only the top card" : "Show all cards in this pile"}
+                                  title={expanded.has(i) ? "Collapse" : "Show all cards"}
+                                  data-testid={expanded.has(i) ? `foundation-collapse-${i}` : `foundation-expand-${i}`}
+                                >
+                                  {expanded.has(i) ? <ChevronsDownUp className="size-3.5" /> : <ChevronsUpDown className="size-3.5" />}
+                                </button>
+                              )}
+                            </span>
                           </div>
                           <ol className="flex flex-col py-0.5">
                             {f.cards.map((c, ci) => {
                               const isTop = ci === f.cards.length - 1;
+                              if (!isTop && !expanded.has(i)) return null; // collapsed: only the top card shows
                               const draggable = isTop && !complete;
                               return (
                                 <li
@@ -532,7 +555,7 @@ export default function Play({ active = true }: { active?: boolean }) {
                                   onPointerDown={draggable ? (e) => startDrag(e, { kind: "foundation", pile: i }) : undefined}
                                   className={cn(
                                     "select-none px-1.5 py-[2px] leading-tight transition-opacity duration-150",
-                                    ci > 0 && "border-t border-black/5",
+                                    ci > 0 && expanded.has(i) && "border-t border-black/5",
                                     draggable && "cursor-grab touch-none",
                                     draggedIds.has(c.id) && "opacity-25",
                                   )}
@@ -645,55 +668,78 @@ export default function Play({ active = true }: { active?: boolean }) {
       )}
 
       <Dialog open={celebrate.length > 0} onOpenChange={(o) => !o && setCelebrate((l) => l.slice(1))}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto border-ochre/40 bg-[#153028] sm:max-w-md" data-testid="mastery-celebration-dialog">
-          {celebrate[0] && (
-            <>
-              <div className="relative mx-auto mt-2 flex size-24 items-center justify-center" aria-hidden>
-                {Array.from({ length: 12 }, (_, k) => {
-                  const a = (k / 12) * Math.PI * 2;
-                  return (
-                    <span
-                      key={`${celebrate[0].id}-${k}`}
-                      className="mastery-spark absolute size-2 rounded-full"
-                      style={{
-                        backgroundColor: k % 2 ? "#E5A84B" : "#4ADE80",
-                        ["--bx" as string]: `${Math.cos(a) * 70}px`,
-                        ["--by" as string]: `${Math.sin(a) * 70}px`,
-                        animationDelay: `${150 + (k % 3) * 60}ms`,
-                      }}
-                    />
-                  );
-                })}
-                <div className="animate-mastery-pop flex size-20 items-center justify-center rounded-full bg-ochre text-[#2B1900] shadow-[0_0_40px_rgba(229,168,75,0.55)]">
-                  <Award className="size-10" strokeWidth={2.2} />
-                </div>
-              </div>
-              <DialogHeader className="text-center">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-ochre">Topic mastered</p>
-                <DialogTitle className="font-serif text-3xl text-paper" data-testid="mastery-topic-name">{celebrate[0].theme}</DialogTitle>
-                <DialogDescription>Finished with no hints for the 3rd time. One last look at every term:</DialogDescription>
-              </DialogHeader>
-              <ul className="space-y-1" data-testid="mastery-terms-list">
-                {celebrate[0].words.map((w, k) => (
-                  <li
-                    key={w.text}
-                    className="animate-term-rise flex items-baseline justify-between gap-4 border-b border-white/5 py-1 text-sm"
-                    style={{ animationDelay: `${400 + k * 70}ms` }}
+        <DialogContent
+          className="max-h-[85vh] overflow-y-auto border-ochre/40 bg-[#153028] sm:max-w-md"
+          data-testid={celebrate[0]?.kind === "mastered" ? "mastery-celebration-dialog" : "topic-complete-dialog"}
+        >
+          {celebrate[0] && (() => {
+            const { group: cg, kind } = celebrate[0];
+            const mastered = kind === "mastered";
+            return (
+              <>
+                <div className="relative mx-auto mt-2 flex size-24 items-center justify-center" aria-hidden>
+                  {Array.from({ length: 12 }, (_, k) => {
+                    const a = (k / 12) * Math.PI * 2;
+                    return (
+                      <span
+                        key={`${cg.id}-${kind}-${k}`}
+                        className="mastery-spark absolute size-2 rounded-full"
+                        style={{
+                          backgroundColor: k % 2 ? "#E5A84B" : "#4ADE80",
+                          ["--bx" as string]: `${Math.cos(a) * 70}px`,
+                          ["--by" as string]: `${Math.sin(a) * 70}px`,
+                          animationDelay: `${150 + (k % 3) * 60}ms`,
+                        }}
+                      />
+                    );
+                  })}
+                  <div
+                    className={cn(
+                      "animate-mastery-pop flex size-20 items-center justify-center rounded-full",
+                      mastered
+                        ? "bg-ochre text-[#2B1900] shadow-[0_0_40px_rgba(229,168,75,0.55)]"
+                        : "bg-emerald-400 text-[#06301C] shadow-[0_0_40px_rgba(74,222,128,0.45)]",
+                    )}
                   >
-                    <span className="flex items-center gap-1 font-semibold text-paper">
-                                {w.text}
-                    </span>
-                    <span className="text-right italic text-emerald-200/70">{w.hint}</span>
-                  </li>
-                ))}
-              </ul>
-              <DialogFooter>
-                <Button onClick={() => setCelebrate((l) => l.slice(1))} data-testid="mastery-continue-button">
-                  {celebrate.length > 1 ? "Next mastered topic" : "Keep playing"}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
+                    {mastered ? <Award className="size-10" strokeWidth={2.2} /> : <CheckCircle2 className="size-10" strokeWidth={2.2} />}
+                  </div>
+                </div>
+                <DialogHeader className="text-center">
+                  <p className={cn("font-mono text-[10px] uppercase tracking-widest", mastered ? "text-ochre" : "text-emerald-300")}>
+                    {mastered ? "Topic mastered" : "Topic complete"}
+                  </p>
+                  <DialogTitle className="font-serif text-3xl text-paper" data-testid={mastered ? "mastery-topic-name" : "complete-topic-name"}>
+                    {cg.theme}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {mastered
+                      ? "Finished with no hints for the 3rd time. One last look at every card:"
+                      : `All ${cg.words.length} cards sorted. Here's the whole topic:`}
+                  </DialogDescription>
+                </DialogHeader>
+                <ul className="space-y-1" data-testid={mastered ? "mastery-terms-list" : "complete-terms-list"}>
+                  {cg.words.map((w, k) => (
+                    <li
+                      key={w.text}
+                      className="animate-term-rise flex items-baseline justify-between gap-4 border-b border-white/5 py-1 text-sm"
+                      style={{ animationDelay: `${400 + k * 70}ms` }}
+                    >
+                      <span className="min-w-0">
+                        {w.theme && <span className="block text-[10px] uppercase tracking-wider text-emerald-300/70">{w.theme}</span>}
+                        <span className="font-semibold text-paper">{w.text}</span>
+                      </span>
+                      <span className="max-w-[55%] text-right italic text-emerald-200/70">{w.hint}</span>
+                    </li>
+                  ))}
+                </ul>
+                <DialogFooter>
+                  <Button onClick={() => setCelebrate((l) => l.slice(1))} data-testid={mastered ? "mastery-continue-button" : "complete-continue-button"}>
+                    {celebrate.length > 1 ? "Next topic" : "Keep playing"}
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 

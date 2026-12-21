@@ -23,8 +23,8 @@ class TopicGroupInput(BaseModel):
         cleaned = [w.model_copy(update={"text": w.text.strip(), "theme": w.theme.strip(), "hint": w.hint.strip()}) for w in words]
         if len(cleaned) < 2:
             raise ValueError("a group needs at least 2 words")
-        if len(cleaned) > 13:
-            raise ValueError("a group can have at most 13 words")
+        if len(cleaned) > 20:
+            raise ValueError("a group can have at most 20 words")
         if sum(1 for w in cleaned if w.is_key) != 1:
             raise ValueError("exactly one word must be the key word")
         lowered = [w.text.lower() for w in cleaned]
